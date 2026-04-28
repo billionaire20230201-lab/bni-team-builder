@@ -1,0 +1,2587 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BNI 團隊組建系統</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --ink:#0E0C0A;
+  --paper:#F6F2EB;
+  --cream:#EDE8DE;
+  --gold:#8B6E35;--gold-l:#B8945A;--gold-pale:#F7EDD8;
+  --sage:#2E4A38;--sage-l:#4A7059;--sage-pale:#E2EDE5;
+  --rust:#6E2A1A;--rust-l:#9B4030;--rust-pale:#F2E4DF;
+  --slate:#253352;--slate-l:#3D5280;--slate-pale:#E1E6F0;
+  --border:#CEC7B8;--sub:#6E6860;
+  --r:6px;
+}
+body{background:var(--paper);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang TC','Microsoft JhengHei',system-ui,sans-serif;font-weight:300;font-size:14px;min-height:100vh;}
+
+.hdr{background:var(--ink);height:54px;display:flex;align-items:center;justify-content:space-between;padding:0 1.75rem;position:sticky;top:0;z-index:100;}
+.hdr-title{font-family:'Cormorant Garamond',serif;font-size:1.1rem;font-weight:300;color:var(--paper);}
+.hdr-title em{font-style:italic;color:var(--gold-l);}
+.hdr-sub{font-size:9px;letter-spacing:.16em;color:rgba(246,242,235,.35);border:1px solid rgba(246,242,235,.12);padding:3px 11px;border-radius:20px;}
+
+.rail{background:var(--cream);border-bottom:1px solid var(--border);display:flex;}
+.rail-step{flex:1;display:flex;flex-direction:column;align-items:center;padding:10px 4px;border-bottom:3px solid transparent;cursor:pointer;transition:.2s;position:relative;}
+.rail-step::after{content:'';position:absolute;right:0;top:20%;height:60%;width:1px;background:var(--border);}
+.rail-step:last-child::after{display:none;}
+.rs-dot{width:22px;height:22px;border-radius:50%;border:1.5px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--sub);margin-bottom:4px;transition:.2s;}
+.rs-lbl{font-size:10px;color:var(--sub);white-space:nowrap;letter-spacing:.04em;}
+.rail-step.done{border-bottom-color:var(--sage);}
+.rail-step.done .rs-dot{background:var(--sage);border-color:var(--sage);color:#fff;}
+.rail-step.done .rs-lbl{color:var(--sage);}
+.rail-step.active{border-bottom-color:var(--gold);}
+.rail-step.active .rs-dot{background:var(--gold);border-color:var(--gold);color:#fff;}
+.rail-step.active .rs-lbl{color:var(--gold);font-weight:400;}
+
+.main{max-width:840px;margin:0 auto;padding:2rem 1.5rem 5rem;}
+.panel{display:none;}.panel.show{display:block;animation:up .3s ease;}
+@keyframes up{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+
+.eyebrow{font-size:9px;letter-spacing:.18em;color:var(--gold);margin-bottom:.4rem;}
+.stage-h{font-family:'Cormorant Garamond',serif;font-size:1.9rem;font-weight:300;line-height:1.15;margin-bottom:.5rem;}
+.stage-h em{font-style:italic;color:var(--gold);}
+.stage-q{font-size:13px;color:var(--sub);line-height:1.75;margin-bottom:1.75rem;padding-left:.9rem;border-left:2px solid var(--border);}
+
+.card{background:#fff;border:1px solid var(--border);border-radius:var(--r);padding:1.2rem 1.5rem;margin-bottom:1rem;}
+.upload-card{border:1.5px dashed var(--gold) !important;background:linear-gradient(135deg,var(--gold-pale) 0%,#fff 80%);}
+.upload-zone{border:1.5px dashed var(--border);border-radius:var(--r);padding:1.6rem 1rem;text-align:center;cursor:pointer;transition:.2s;background:rgba(255,255,255,.7);}
+.upload-zone:hover,.upload-zone.dragover{background:#fff;border-color:var(--gold);transform:translateY(-1px);}
+.upload-divider{text-align:center;color:var(--sub);font-size:10px;margin:1rem 0;letter-spacing:.18em;position:relative;}
+.upload-divider::before,.upload-divider::after{content:'';position:absolute;top:50%;width:35%;height:1px;background:var(--border);}
+.upload-divider::before{left:0;}.upload-divider::after{right:0;}
+/* AI 解析中 — 強烈醒目視覺狀態 */
+.upload-card.ai-loading{border:3px solid transparent !important;background-image:linear-gradient(135deg,var(--gold-pale) 0%,#fff 80%),linear-gradient(90deg,var(--gold),#FFE082,#FFF8E0,#FFE082,var(--gold),#B8945A,var(--gold));background-clip:padding-box,border-box;background-origin:padding-box,border-box;background-size:100% 100%,300% 100%;animation:aiBorderFlow 2.5s linear infinite,aiCardPulse 2.5s ease-in-out infinite;}
+@keyframes aiBorderFlow{0%{background-position:0 0,0 0;}100%{background-position:0 0,300% 0;}}
+@keyframes aiCardPulse{0%,100%{box-shadow:0 4px 14px rgba(139,110,53,.15);}50%{box-shadow:0 0 42px rgba(139,110,53,.35),0 4px 24px rgba(139,110,53,.45);}}
+.upload-card.ai-loading .upload-zone{opacity:.5;pointer-events:none;filter:saturate(.6);}
+.ai-loading-strong{text-align:center;margin:1rem 0 .3rem;padding:1.3rem 1rem;background:linear-gradient(135deg,rgba(139,110,53,.1),rgba(184,148,90,.04));border-radius:8px;border:1px solid rgba(139,110,53,.22);}
+.ai-ls-title{font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-size:1.7rem;font-weight:400;color:var(--gold);letter-spacing:.03em;display:flex;align-items:center;justify-content:center;gap:.65rem;margin-bottom:.5rem;}
+.ai-ls-spinner{display:inline-block;width:26px;height:26px;border:2.5px solid rgba(139,110,53,.18);border-top-color:var(--gold);border-radius:50%;animation:aiSpin .85s linear infinite;flex-shrink:0;}
+@keyframes aiSpin{to{transform:rotate(360deg);}}
+.ai-ls-sub{font-size:12px;color:var(--sub);letter-spacing:.04em;line-height:1.7;}
+.ai-ls-sub strong{color:var(--ink);font-weight:500;font-size:13px;}
+.ai-ls-dots{display:inline-flex;gap:5px;margin-left:4px;align-items:center;}
+.ai-ls-dots i{width:7px;height:7px;background:var(--gold);border-radius:50%;display:block;animation:aiDotBounce 1.2s ease-in-out infinite;}
+.ai-ls-dots i:nth-child(2){animation-delay:.15s;}.ai-ls-dots i:nth-child(3){animation-delay:.3s;}
+@keyframes aiDotBounce{0%,60%,100%{transform:translateY(0);opacity:.3;}30%{transform:translateY(-7px);opacity:1;}}
+.lib-trigger-bar{margin-top:.85rem;padding-top:.85rem;border-top:1px solid rgba(139,110,53,.2);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.6rem;}
+.card-lbl{font-size:10px;letter-spacing:.1em;color:var(--gold);margin-bottom:.7rem;font-weight:400;}
+.fl{display:block;font-size:10px;letter-spacing:.08em;color:var(--sub);margin-bottom:.35rem;}
+.req{color:var(--rust-l);margin-left:1px;}
+input,textarea,select{width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:var(--r);background:#fff;font-family:'DM Sans',sans-serif;font-size:13px;color:var(--ink);outline:none;transition:.15s;}
+input:focus,textarea:focus,select:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(139,110,53,.09);}
+textarea{resize:vertical;}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.fg{margin-bottom:.9rem;}
+.hint{font-size:11px;color:var(--sub);margin-top:.3rem;line-height:1.5;}
+.ex-toggle{font-size:11px;color:var(--gold);cursor:pointer;text-decoration:underline;display:inline-block;margin-bottom:.4rem;}
+.ex-box{display:none;background:var(--cream);border:1px solid var(--border);border-radius:var(--r);padding:10px 13px;font-size:11px;color:var(--sub);line-height:1.8;margin-bottom:.6rem;white-space:pre-line;}
+.ex-box.open{display:block;}
+
+.btn{display:inline-flex;align-items:center;gap:6px;padding:10px 22px;border-radius:var(--r);border:none;font-family:'DM Sans',sans-serif;font-size:13px;cursor:pointer;transition:.15s;}
+.btn-dark{background:var(--ink);color:var(--paper);}
+.btn-dark:hover{background:#2A2520;}
+.btn-dark:disabled{background:#bbb;cursor:not-allowed;color:#eee;}
+.btn-outline{background:transparent;border:1px solid var(--border);color:var(--ink);}
+.btn-outline:hover{background:var(--cream);}
+.btn-gold{background:var(--gold);color:#fff;}
+.btn-gold:hover{background:var(--gold-l);}
+.btn-sage{background:var(--sage);color:#fff;}
+.btn-sage:hover{background:var(--sage-l);}
+.btn-sm{padding:5px 13px;font-size:11px;}
+.btn-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:1.4rem;}
+
+/* ════ RETURNING USER PANEL ════ */
+.returning-card{background:linear-gradient(135deg,var(--sage-pale) 0%,#fff 75%);border:1.5px solid var(--sage);border-radius:var(--r);padding:1.1rem 1.4rem;margin-bottom:1rem;}
+.returning-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:.7rem;flex-wrap:wrap;gap:.5rem;}
+.returning-title{font-family:'Cormorant Garamond',serif;font-size:1.15rem;color:var(--sage);font-style:italic;}
+.returning-badge{font-size:10px;background:var(--sage);color:#fff;padding:3px 11px;border-radius:20px;letter-spacing:.04em;}
+.returning-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
+.returning-row select{flex:1;min-width:200px;}
+.returning-versions{display:flex;gap:6px;margin-top:.7rem;flex-wrap:wrap;}
+.ver-chip{padding:5px 12px;font-size:11px;border:1px solid var(--border);border-radius:18px;background:#fff;cursor:pointer;transition:.15s;}
+.ver-chip:hover{border-color:var(--sage);}
+.ver-chip.on{background:var(--sage);color:#fff;border-color:var(--sage);}
+.ver-chip .vlbl{font-weight:500;margin-right:4px;}
+.ver-chip .vdate{opacity:.7;font-size:10px;}
+
+/* ════ FIELD STATUS ════ */
+.field-status{margin-top:.85rem;background:#fff;border:1px solid var(--border);border-radius:var(--r);padding:.85rem 1.1rem;}
+.fs-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:.55rem;flex-wrap:wrap;gap:.4rem;}
+.fs-title{font-size:11px;letter-spacing:.08em;color:var(--gold);font-weight:400;}
+.fs-progress{font-size:11px;font-family:'Cormorant Garamond',serif;font-style:italic;}
+.fs-progress.complete{color:var(--sage);}
+.fs-progress.partial{color:var(--gold);}
+.fs-progress.empty{color:var(--rust-l);}
+.fs-list{display:flex;flex-direction:column;gap:4px;}
+.fs-item{display:flex;align-items:center;gap:.5rem;font-size:12px;line-height:1.5;padding:3px 0;}
+.fs-icon{width:18px;height:18px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:bold;flex-shrink:0;}
+.fs-icon.ok{background:var(--sage);color:#fff;}
+.fs-icon.miss{background:var(--rust-pale);color:var(--rust-l);border:1px solid var(--rust-l);}
+.fs-lbl{color:var(--ink);font-weight:400;width:90px;flex-shrink:0;}
+.fs-val{color:var(--sub);flex:1;min-width:0;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.fs-val.miss{color:var(--rust-l);font-style:italic;}
+.fs-actions{margin-top:.7rem;padding-top:.7rem;border-top:1px dashed var(--border);display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;justify-content:space-between;}
+.fs-suppl-trigger{font-size:11px;color:var(--gold);}
+
+.ta-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:1.25rem;}
+.ta-tab{padding:7px 18px;font-size:12px;border:1px solid var(--border);border-radius:20px;cursor:pointer;background:#fff;color:var(--sub);transition:.15s;font-family:'DM Sans',sans-serif;}
+.ta-tab.on{background:var(--ink);color:var(--paper);border-color:var(--ink);}
+
+.loading{text-align:center;padding:3.5rem 1rem;}
+.ring{width:34px;height:34px;border:1.5px solid var(--border);border-top-color:var(--gold);border-radius:50%;animation:spin .9s linear infinite;margin:0 auto 1rem;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.loading p{font-size:13px;color:var(--sub);line-height:1.8;}
+.loading .lstep{font-size:11px;color:var(--gold);margin-top:.4rem;letter-spacing:.06em;}
+
+.masthead{background:var(--ink);color:var(--paper);border-radius:var(--r);padding:1.4rem 1.6rem;margin-bottom:1.1rem;}
+.mh-sub{font-size:11px;color:rgba(246,242,235,.45);margin-bottom:.3rem;}
+.mh-name{font-family:'Cormorant Garamond',serif;font-size:1.75rem;font-weight:300;}
+.goal-tag{display:inline-block;background:var(--gold);color:#fff;font-family:'Cormorant Garamond',serif;font-size:1rem;padding:5px 16px;border-radius:20px;margin-bottom:1.1rem;}
+
+.ta-profile{border:1px solid var(--border);border-radius:var(--r);background:#fff;padding:1.1rem 1.4rem;margin-bottom:1.1rem;}
+.tp-head{font-size:11px;letter-spacing:.08em;color:var(--gold);margin-bottom:.5rem;font-weight:400;}
+.tp-name{font-family:'Cormorant Garamond',serif;font-size:1.2rem;margin-bottom:.4rem;}
+.tp-body{font-size:12px;color:var(--sub);line-height:1.7;}
+.tp-tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:.6rem;}
+.tptag{font-size:10px;padding:2px 9px;border-radius:20px;background:var(--cream);color:var(--sub);}
+.tptag.easy{background:var(--sage-pale);color:var(--sage);}
+.tptag.mid{background:var(--gold-pale);color:var(--gold);}
+.tptag.hard{background:var(--rust-pale);color:var(--rust);}
+
+.ta-selectable{cursor:pointer;position:relative;transition:.2s;padding-left:3.5rem;}
+.ta-selectable:hover{border-color:var(--gold-l);transform:translateY(-1px);}
+.ta-selectable.selected{border-color:var(--gold);background:linear-gradient(135deg,var(--gold-pale) 0%,#fff 65%);box-shadow:0 0 0 2px rgba(139,110,53,.13);}
+.ta-check-box{position:absolute;top:1.25rem;left:1.35rem;width:24px;height:24px;border:1.5px solid var(--border);border-radius:5px;background:#fff;transition:.15s;}
+.ta-selectable.selected .ta-check-box{background:var(--gold);border-color:var(--gold);}
+.ta-selectable.selected .ta-check-box::after{content:'✓';position:absolute;top:50%;left:50%;transform:translate(-50%,-55%);color:#fff;font-size:15px;font-weight:bold;}
+.ta-goal-line{margin-top:.55rem;padding-top:.45rem;border-top:1px dashed var(--border);font-family:'Cormorant Garamond',serif;font-style:italic;color:var(--ink);font-size:13px;}
+
+.ta-confirm-bar{position:sticky;bottom:0;background:var(--paper);padding:.95rem 0 .5rem;margin-top:1.5rem;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;z-index:5;}
+.ta-count-display{display:flex;align-items:baseline;gap:.4rem;}
+.ta-count-num{font-family:'Cormorant Garamond',serif;font-size:1.6rem;color:var(--gold);font-weight:400;line-height:1;}
+
+/* === USER-ADDED TA + 匹配度顯示 === */
+.ta-profile.user-added{border-left:4px solid var(--gold);background:linear-gradient(135deg,var(--gold-pale) 0%,#fff 50%) !important;}
+.fit-bars{margin:.7rem 0 .8rem;padding:.7rem 0;border-top:1px dashed var(--border);border-bottom:1px dashed var(--border);}
+.fit-bar-item{margin-bottom:.6rem;}.fit-bar-item:last-of-type{margin-bottom:.55rem;}
+.fit-bar-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:.28rem;}
+.fit-bar-name{font-size:11px;color:var(--ink);font-weight:500;letter-spacing:.04em;}
+.fit-bar-value{font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-size:1.2rem;font-weight:500;}
+.fit-bar-value.fit-high{color:var(--sage);}.fit-bar-value.fit-mid{color:var(--gold);}.fit-bar-value.fit-low{color:var(--rust-l);}
+.fit-bar{height:8px;background:var(--cream);border-radius:4px;overflow:hidden;border:1px solid var(--border);}
+.fit-fill{height:100%;border-radius:4px;transition:width .8s ease-out;}
+.fit-fill.fit-high{background:linear-gradient(90deg,var(--sage-l),var(--sage));}
+.fit-fill.fit-mid{background:linear-gradient(90deg,#D4A55C,var(--gold));}
+.fit-fill.fit-low{background:linear-gradient(90deg,#C76F5C,var(--rust-l));}
+.fit-detail{font-size:11px;color:var(--sub);line-height:1.6;margin-top:.3rem;}
+.fit-detail strong{color:var(--ink);font-weight:500;}
+.user-ta-section{margin-top:1.5rem;margin-bottom:1rem;padding:1.1rem 1.4rem;background:linear-gradient(135deg,var(--cream) 0%,#fff 60%);border:1.5px dashed var(--gold);border-radius:8px;}
+.user-ta-head{margin-bottom:.7rem;}
+.user-ta-title{font-family:'Cormorant Garamond',Georgia,serif;font-size:1.3rem;font-style:italic;color:var(--gold);font-weight:400;display:flex;align-items:center;gap:.5rem;}
+.user-ta-title::before{content:'+';display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;background:var(--gold);color:#fff;border-radius:50%;font-size:16px;font-style:normal;font-weight:300;}
+.user-ta-sub{display:block;font-size:11px;color:var(--sub);margin-top:.3rem;letter-spacing:.04em;margin-left:32px;}
+.user-ta-input-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
+.user-ta-input-row input{flex:1;min-width:240px;}
+
+.team-edit-section{background:#fff;border:1px solid var(--border);border-radius:var(--r);padding:1.1rem 1.3rem;margin:1rem 0;}
+.team-edit-h{font-size:10px;letter-spacing:.08em;color:var(--gold);font-weight:400;margin-bottom:.85rem;text-transform:uppercase;}
+.team-edit-desc{font-size:11px;color:var(--sub);line-height:1.6;margin-bottom:1rem;padding:.55rem .8rem;background:var(--cream);border-radius:var(--r);}
+.team-edit-group{margin-bottom:1.1rem;}
+.team-edit-group:last-child{margin-bottom:0;}
+.team-edit-group-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:.4rem;padding:.45rem .8rem;border-radius:var(--r);}
+.team-edit-group-h.learn{background:var(--slate-pale);color:var(--slate);}
+.team-edit-group-h.ops{background:var(--gold-pale);color:var(--gold);}
+.team-edit-group-h.mkt{background:var(--rust-pale);color:var(--rust);}
+.team-edit-group-h.bni{background:var(--sage-pale);color:var(--sage);}
+.team-edit-name{font-size:11px;font-weight:500;letter-spacing:.04em;}
+.team-edit-name .swot-letter{display:inline-block;width:18px;height:18px;border-radius:50%;background:rgba(255,255,255,.6);text-align:center;line-height:18px;font-size:10px;font-weight:bold;margin-right:.3rem;}
+.team-edit-count{font-size:10px;font-weight:400;}
+.team-edit-list{padding:0 .3rem;}
+.team-edit-item{display:flex;gap:.6rem;padding:.5rem .55rem;border-bottom:1px dashed var(--border);cursor:pointer;align-items:flex-start;transition:.12s;border-radius:4px;}
+.team-edit-item:last-child{border-bottom:none;}
+.team-edit-item:hover{background:var(--cream);}
+.team-edit-cb{width:18px;height:18px;border:1.5px solid var(--border);border-radius:3px;background:#fff;flex-shrink:0;margin-top:2px;transition:.15s;position:relative;}
+.team-edit-item.checked .team-edit-cb{background:var(--gold);border-color:var(--gold);}
+.team-edit-item.checked .team-edit-cb::after{content:'✓';position:absolute;top:50%;left:50%;transform:translate(-50%,-55%);color:#fff;font-size:11px;font-weight:bold;}
+.team-edit-item.unchecked{opacity:.45;}
+.team-edit-item.unchecked .team-edit-item-name{text-decoration:line-through;text-decoration-color:var(--sub);}
+.team-edit-info{flex:1;min-width:0;}
+.team-edit-item-name{font-size:13px;color:var(--ink);font-weight:400;margin-bottom:.2rem;}
+.team-edit-item-ref{font-size:11px;color:var(--sub);line-height:1.55;}
+
+.mc{background:#fff;border:1px solid var(--border);border-radius:var(--r);padding:9px 11px;}
+.mc.bni{border-left:3px solid var(--sage);}
+.mc.recruit{border-left:3px solid var(--gold);background:var(--gold-pale);}
+.mc-name{font-size:13px;font-weight:400;color:var(--ink);margin-bottom:2px;}
+.mc-ref{font-size:10px;color:var(--sub);margin-top:4px;border-top:1px solid var(--border);padding-top:4px;line-height:1.45;}
+.mc-tag{font-size:9px;padding:1px 5px;border-radius:3px;margin-left:4px;vertical-align:middle;}
+.tag-bni{background:var(--sage-pale);color:var(--sage);}
+.tag-recruit{background:var(--gold-pale);color:var(--gold);}
+
+.insight{background:var(--ink);color:var(--paper);border-radius:var(--r);padding:.9rem 1.2rem;font-size:13px;line-height:1.75;margin-top:1rem;}
+
+.err{background:#FEF3F2;border:1px solid #F5C0B8;border-radius:var(--r);padding:1rem 1.2rem;color:#8B1C1C;font-size:13px;line-height:1.6;}
+
+.guidance{background:var(--gold-pale);border:1px solid rgba(139,110,53,.3);border-radius:var(--r);padding:.8rem 1.15rem;margin-bottom:1.1rem;font-size:12px;color:var(--gold);line-height:1.7;}
+.guidance strong{font-weight:500;}
+
+/* STEP 5 */
+.step5-tabs{display:flex;gap:0;margin-bottom:1.4rem;border-bottom:1px solid var(--border);}
+.step5-tab{padding:10px 22px;font-size:12px;border:1px solid var(--border);border-bottom:none;border-radius:var(--r) var(--r) 0 0;cursor:pointer;background:#fff;color:var(--sub);transition:.15s;font-family:'DM Sans',sans-serif;letter-spacing:.04em;margin-right:4px;margin-bottom:-1px;}
+.step5-tab.on{background:var(--ink);color:var(--paper);border-color:var(--ink);font-weight:400;}
+.step5-tab:hover:not(.on){background:var(--cream);color:var(--ink);}
+.step5-tab-desc{font-size:11px;color:var(--sub);margin:0 0 1rem;line-height:1.65;padding:.55rem .9rem;background:var(--cream);border-radius:var(--r);}
+
+.chain-card{background:#fff;border:1px solid var(--border);border-radius:8px;padding:1.15rem 1.4rem;margin-bottom:1rem;transition:.2s;}
+.chain-card:hover{border-color:var(--gold-l);box-shadow:0 4px 16px rgba(139,110,53,.08);}
+.chain-card.new-cat{border-left:4px solid var(--gold);background:linear-gradient(90deg,var(--gold-pale) 0%,#fff 12%);}
+.chain-head{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;margin-bottom:.5rem;}
+.chain-num{display:inline-flex;align-items:center;justify-content:center;background:var(--ink);color:var(--paper);font-family:'Cormorant Garamond',serif;font-size:.95rem;width:30px;height:30px;border-radius:50%;flex-shrink:0;}
+.chain-name{font-family:'Cormorant Garamond',serif;font-size:1.3rem;line-height:1.2;}
+.chain-ta{display:inline-block;background:var(--gold-pale);color:var(--gold);padding:3px 11px;border-radius:20px;font-size:11px;letter-spacing:.04em;}
+.cat-tag{font-size:9px;padding:2px 9px;border-radius:10px;letter-spacing:.06em;font-weight:500;}
+.cat-tag.existing{background:var(--sage-pale);color:var(--sage);}
+.cat-tag.new{background:var(--gold);color:#fff;}
+.cat-stat{font-size:9px;background:rgba(0,0,0,.06);padding:1px 8px;border-radius:10px;color:var(--sub);}
+.new-cat-reason{font-size:11px;color:var(--gold);font-style:italic;margin:.1rem 0 .5rem;padding:.4rem .65rem;background:var(--gold-pale);border-radius:4px;}
+.chain-tier{margin-top:.85rem;}
+.chain-tier-h{font-size:10px;letter-spacing:.08em;font-weight:500;margin-bottom:.5rem;display:flex;align-items:center;justify-content:space-between;padding:.4rem .7rem;border-radius:4px;}
+.chain-tier-key .chain-tier-h{background:rgba(155,64,48,.1);color:var(--rust-l);}
+.chain-tier-support .chain-tier-h{background:rgba(139,110,53,.1);color:var(--gold);}
+.chain-tier-additional .chain-tier-h{background:rgba(61,82,128,.08);color:var(--slate-l);}
+.chain-tier-h .desc{font-weight:300;font-size:9px;letter-spacing:0;margin-left:.5rem;opacity:.85;}
+.chain-tier-h .cnt{font-size:9px;font-weight:400;background:rgba(255,255,255,.5);padding:1px 7px;border-radius:10px;}
+.chain-tier-list{padding-left:.65rem;border-left:2px solid;margin-left:.4rem;}
+.chain-tier-key .chain-tier-list{border-color:rgba(155,64,48,.2);}
+.chain-tier-support .chain-tier-list{border-color:rgba(139,110,53,.2);}
+.chain-tier-additional .chain-tier-list{border-color:rgba(61,82,128,.2);}
+.chain-tier-item{padding:.5rem .65rem;border-bottom:1px dashed var(--border);}
+.chain-tier-item:last-child{border-bottom:none;}
+.chain-tier-spec{color:var(--ink);font-weight:500;font-size:13px;line-height:1.4;}
+.chain-tier-spec .recruit-tag{display:inline-block;background:var(--gold);color:#fff;padding:1px 7px;border-radius:3px;font-size:9px;margin-right:.4rem;font-weight:400;letter-spacing:.04em;vertical-align:middle;}
+.chain-tier-meta{font-size:11px;color:var(--sub);margin-top:.25rem;line-height:1.55;}
+.chain-tier-meta .member{color:var(--sage);font-weight:500;}
+.chain-tier-meta .from{color:var(--gold);font-style:italic;}
+.chain-tier-empty{font-size:11px;color:var(--sub);font-style:italic;padding:.4rem 0 .3rem .9rem;}
+.chain-meta{margin-top:.85rem;padding-top:.6rem;border-top:1px dashed var(--border);font-size:11px;color:var(--sub);line-height:1.7;}
+.chain-meta strong{color:var(--gold);font-weight:500;}
+
+/* LIBRARY MODAL */
+.lib-modal{display:none;position:fixed;inset:0;z-index:200;align-items:center;justify-content:center;padding:1rem;}
+.lib-modal.show{display:flex;}
+.lib-modal-bg{position:absolute;inset:0;background:rgba(14,12,10,.65);backdrop-filter:blur(2px);}
+.lib-modal-card{position:relative;background:var(--paper);border-radius:8px;max-width:640px;width:100%;max-height:88vh;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.4);overflow:hidden;}
+.lib-modal-header{padding:1.1rem 1.4rem .95rem;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;background:var(--ink);color:var(--paper);}
+.lib-modal-title{font-family:'Cormorant Garamond',serif;font-size:1.5rem;font-weight:300;}
+.lib-modal-title em{font-style:italic;color:var(--gold-l);}
+.lib-modal-sub{font-size:11px;color:rgba(246,242,235,.55);margin-top:.25rem;letter-spacing:.04em;}
+.lib-close{background:transparent;border:none;font-size:24px;color:rgba(246,242,235,.55);cursor:pointer;line-height:1;padding:0 .3rem;font-family:inherit;}
+.lib-close:hover{color:var(--paper);}
+.lib-search-wrap{padding:.9rem 1.4rem 0;}
+.lib-search{padding:.55rem .85rem;border:1px solid var(--border);border-radius:var(--r);font-size:12px;width:100%;}
+.lib-modal-body{flex:1;overflow-y:auto;padding:1rem 1.4rem;}
+.lib-modal-footer{padding:.8rem 1.4rem;border-top:1px solid var(--border);display:flex;gap:.6rem;justify-content:space-between;align-items:center;background:var(--cream);flex-wrap:wrap;}
+.lib-footer-info{font-size:10px;color:var(--sub);letter-spacing:.04em;}
+.lib-footer-actions{display:flex;gap:.5rem;}
+.lib-entry{background:#fff;border:1px solid var(--border);border-radius:var(--r);margin-bottom:.6rem;overflow:hidden;transition:.15s;}
+.lib-entry:hover{border-color:var(--gold-l);}
+.lib-entry.open{border-color:var(--gold);box-shadow:0 2px 8px rgba(139,110,53,.08);}
+.lib-entry-head{padding:.75rem 1rem;display:flex;justify-content:space-between;align-items:center;cursor:pointer;gap:.6rem;}
+.lib-entry-head:hover{background:var(--cream);}
+.lib-entry-name{font-family:'Cormorant Garamond',serif;font-size:1.15rem;line-height:1.2;}
+.lib-entry-name .lib-ind{font-size:11px;color:var(--sub);font-family:'DM Sans',sans-serif;margin-left:.45rem;}
+.lib-entry-meta{font-size:10px;color:var(--sub);margin-top:.25rem;letter-spacing:.04em;}
+.lib-versions-tag{display:inline-block;background:var(--slate-pale);color:var(--slate);padding:1px 7px;border-radius:10px;font-size:9px;margin-left:.4rem;font-family:'DM Sans',sans-serif;}
+.lib-recruits-tag{display:inline-block;background:var(--gold-pale);color:var(--gold);padding:1px 7px;border-radius:10px;font-size:9px;margin-left:.4rem;font-family:'DM Sans',sans-serif;}
+.lib-entry-arrow{font-size:18px;color:var(--sub);flex-shrink:0;font-weight:300;}
+.lib-entry-body{display:none;padding:0 1rem 1rem;}
+.lib-entry.open .lib-entry-body{display:block;border-top:1px solid var(--border);}
+.lib-section{margin-top:.85rem;}
+.lib-section-h{font-size:9px;letter-spacing:.1em;color:var(--gold);font-weight:400;margin-bottom:.35rem;}
+.lib-section-c{font-size:12px;color:var(--ink);line-height:1.7;white-space:pre-wrap;word-break:break-word;}
+.lib-version-list{margin-top:.4rem;display:flex;flex-direction:column;gap:.3rem;}
+.lib-version-row{font-size:11px;color:var(--sub);padding:.35rem .55rem;background:var(--cream);border-radius:4px;display:flex;justify-content:space-between;align-items:center;gap:.6rem;}
+.lib-version-row .vlbl{font-weight:500;color:var(--ink);}
+.lib-recruit-list{margin-top:.4rem;}
+.lib-recruit-item{font-size:11px;color:var(--sub);padding:.25rem 0;line-height:1.5;}
+.lib-recruit-item .pri{font-weight:500;margin-right:.3rem;}
+.lib-actions{display:flex;gap:.5rem;margin-top:.95rem;padding-top:.7rem;border-top:1px dashed var(--border);flex-wrap:wrap;}
+.lib-empty{text-align:center;padding:3.5rem 1rem;color:var(--sub);font-size:13px;line-height:1.7;}
+
+@media(max-width:580px){
+  .g2{grid-template-columns:1fr;}
+  .stage-h{font-size:1.55rem;}
+  .main{padding:1.25rem 1rem 5rem;}
+  .lib-modal{padding:.5rem;}
+  .lib-modal-card{max-height:92vh;}
+  .rs-lbl{font-size:9px;}
+  .step5-tab{padding:8px 14px;font-size:11px;}
+}
+</style>
+</head>
+<body>
+
+<header class="hdr">
+  <div class="hdr-title">BNI 大千 <em>團隊組建系統</em></div>
+  <div class="hdr-sub">TEAM BUILDER</div>
+</header>
+
+<nav class="rail">
+  <div class="rail-step active" id="rs1" onclick="tryGo(1)"><div class="rs-dot">1</div><div class="rs-lbl">填入資料</div></div>
+  <div class="rail-step" id="rs2" onclick="tryGo(2)"><div class="rs-dot">2</div><div class="rs-lbl">TA 篩選</div></div>
+  <div class="rail-step" id="rs3" onclick="tryGo(3)"><div class="rs-dot">3</div><div class="rs-lbl">團隊建議</div></div>
+  <div class="rail-step" id="rs4" onclick="tryGo(4)"><div class="rs-dot">4</div><div class="rs-lbl">招募清單</div></div>
+  <div class="rail-step" id="rs5" onclick="tryGo(5)"><div class="rs-dot">5</div><div class="rs-lbl">產業服務鏈</div></div>
+</nav>
+
+<div class="main">
+
+<div class="panel show" id="p1">
+  <div style="text-align:right;font-size:11px;color:var(--sub);letter-spacing:.06em;margin-bottom:1.5rem;padding-bottom:1rem;border-bottom:1px solid var(--border);">大千分會秘書財務組團隊製作</div>
+  <div class="eyebrow">STEP 01 / 05</div>
+  <div class="stage-h">告訴我<em>你是誰</em></div>
+  <div class="stage-q">不需要先知道你的TA是誰，也不需要先想好要組什麼團隊。<br>把客戶表和個人特色填進來，系統幫你找出答案。</div>
+
+  <!-- Returning user panel - rendered conditionally by JS -->
+  <div id="returningWrap"></div>
+
+  <div class="card upload-card">
+    <div class="card-lbl" style="display:flex;align-items:center;justify-content:space-between;">
+      <span>快速開始 · 上傳 BNI 標準五表</span>
+      <span style="background:var(--gold);color:#fff;padding:2px 10px;border-radius:20px;font-size:9px;letter-spacing:.06em;">推薦</span>
+    </div>
+    <p style="font-size:12px;color:var(--sub);line-height:1.65;margin-bottom:.75rem;">
+      上傳 BNI 五表（PDF 或圖片），系統自動辨識並填入欄位。<br>同時<strong style="color:var(--gold);font-weight:500;">存入分會知識庫</strong>，建立你個人的版本歷史（最多保留 3 個版本）。
+    </p>
+    <div class="upload-zone" id="uploadZone" onclick="document.getElementById('fiveTableInput').click()">
+      <input type="file" id="fiveTableInput" accept=".pdf,.png,.jpg,.jpeg,.webp,image/*,application/pdf" style="display:none" onchange="uploadFiveTable(this,false)">
+      <div style="font-family:'Cormorant Garamond',serif;font-size:1.3rem;color:var(--gold);font-style:italic;">點此選擇檔案 · 或拖曳到此</div>
+      <div style="font-size:11px;color:var(--sub);margin-top:.4rem;letter-spacing:.06em;">PDF · PNG · JPG</div>
+    </div>
+    <div id="uploadStatus" style="margin-top:.7rem;font-size:12px;line-height:1.5;"></div>
+
+    <!-- Field status checklist (filled by renderFieldStatus) -->
+    <div id="fieldStatusBox"></div>
+
+    <!-- Hidden supplementary input -->
+    <input type="file" id="fiveTableSupplInput" accept=".pdf,.png,.jpg,.jpeg,.webp,image/*,application/pdf" style="display:none" onchange="uploadFiveTable(this,true)">
+
+    <div class="lib-trigger-bar">
+      <div style="font-size:11px;color:var(--sub);">分會知識庫：<span id="libCount" style="color:var(--gold);font-weight:500;">載入中...</span></div>
+      <button type="button" class="btn btn-outline btn-sm" onclick="openLib()">查看 / 下載 →</button>
+    </div>
+  </div>
+
+  <div class="upload-divider">OR FILL MANUALLY</div>
+
+  <div class="card">
+    <div class="card-lbl">基本資料</div>
+    <div class="g2">
+      <div class="fg"><label class="fl">姓名 <span class="req">*</span></label><input type="text" id="f_name" placeholder="例：許雋詳" oninput="onFormChange()"></div>
+      <div class="fg"><label class="fl">產業別 / 你在做什麼 <span class="req">*</span></label><input type="text" id="f_industry" placeholder="例：烘焙業" oninput="onFormChange()"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-lbl">客戶表 <span style="font-weight:300;color:var(--sub);">（你服務過誰、收多少、成果如何）</span></div>
+    <span class="ex-toggle" onclick="document.getElementById('ex1').classList.toggle('open')">查看填寫範例</span>
+    <div class="ex-box" id="ex1">1. 職業主廚烘焙坊老闆　課程優化　收費8萬　學員回購率提升40%
+2. 退休族家庭烘焙師　商品化輔導　收費5萬　成功上架電商
+3. 預防醫學診所　食療產品合作　收費12萬　新增月收6萬
+4. 社區媽媽烘焙班　社群經營顧問　收費3萬</div>
+    <textarea id="f_clients" rows="7" placeholder="每行一個客戶，有金額與成效的話一起填入" oninput="onFormChange()"></textarea>
+    <div class="hint">成效數字是最有說服力的素材，盡量填入。格式不限，流水帳也可以。</div>
+  </div>
+
+  <div class="card">
+    <div class="card-lbl">你的業務特色與個人獨特性</div>
+    <div class="g2">
+      <div class="fg"><label class="fl">和同行最不一樣的地方是什麼？</label><textarea id="f_unique" rows="4" placeholder="例：我不只教烘焙技術，還幫學生建立完整的商業模式" oninput="onFormChange()"></textarea></div>
+      <div class="fg"><label class="fl">你有哪些特殊背景或資源？</label><textarea id="f_bg" rows="4" placeholder="例：曾任五星飯店主廚、在地社群影響力、擅長拍攝食物內容" oninput="onFormChange()"></textarea></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-lbl">分會現有成員名單 <span style="font-weight:300;color:var(--sub);">（貼入後系統自動標注會內資源）</span></div>
+    <div style="display:flex;gap:14px;align-items:center;margin-bottom:.4rem;flex-wrap:wrap;">
+      <span class="ex-toggle" onclick="document.getElementById('ex2').classList.toggle('open')">查看大千分會範例</span>
+      <span class="ex-toggle" style="color:var(--sage);" onclick="fillDachienMembers()">一鍵填入大千分會名單</span>
+    </div>
+    <div class="ex-box" id="ex2">林容安壽險顧問、林暉勝個人財務顧問、謝欣紘訂製旅遊、蔡秉夆證券業、李柏霖藝文空間裝修、王彥翔地暖通風設備、郭鈜芯居家鍍膜、江宜家視覺設計、王翎短影音製作、張彥婷插畫設計、李旬玥形象穿搭、曾郁蓉基因檢測、游舒閔生活型態醫學、魏鳳萱阿卡西紀錄解讀師、鄭翔元高端水晶、蔣文欣情緒引導教練、林佳潔輕珠寶設計、許雋詳烘焙業、何信宏客製化西點、楊引弘教育課程規劃、童畊翰企業發展顧問</div>
+    <textarea id="f_members" rows="4" placeholder="格式：姓名+產業別，以頓號或換行分隔"></textarea>
+    <div class="hint">格式不限，有名字和產業別即可。留空則略過標注。</div>
+  </div>
+
+  <div class="btn-row">
+    <button class="btn btn-dark" onclick="runStep1()">開始分析 →</button>
+  </div>
+</div>
+
+<div class="panel" id="p2">
+  <div class="eyebrow">STEP 02 / 05</div>
+  <div class="stage-h">你的<em>客戶樣貌</em></div>
+  <div class="stage-q">系統根據你的客戶表歸納出多條可能的 TA 主線。<br>請勾選你目前最想優先深耕的 TA，再進入下一步團隊組建。</div>
+  <div id="p2Content"></div>
+</div>
+
+<div class="panel" id="p3">
+  <div class="eyebrow">STEP 03 / 05</div>
+  <div class="stage-h">你的<em>協力團隊</em></div>
+  <div class="stage-q">針對你勾選的每條 TA，建議組建三個團隊：學習、營運、營銷。<br>每隊 5–8 人，AI 預設全部勾選；你可以取消不需要的成員，<strong style="color:var(--gold);">最終決定權在你</strong>。<br><span style="color:var(--gold);font-size:11px;">所有專業別皆採用 LinkedIn / 104 人力銀行的標準職類名稱。</span></div>
+  <div class="ta-tabs" id="p3Tabs"></div>
+  <div id="p3Content"></div>
+</div>
+
+<div class="panel" id="p4">
+  <div class="eyebrow">STEP 04 / 05</div>
+  <div class="stage-h">你應該去<em>找的人</em></div>
+  <div class="stage-q">根據你勾選的團隊組成，這是最優先應該招募的新夥伴方向。<br>所有專業別皆採用 LinkedIn / 104 人力銀行的標準職類名稱，便於你直接搜尋人選。</div>
+  <div id="p4Content"></div>
+</div>
+
+<div class="panel" id="p5">
+  <div class="eyebrow">STEP 05 / 05</div>
+  <div class="stage-h">分會的<em>產業服務鏈</em></div>
+  <div class="stage-q">這是 SWOT 中 S（Strengths）的具體呈現——<strong style="color:var(--gold);">你 + 所有大千夥伴一起構成的服務鏈</strong>。<br>每條鏈中的成員依角色分為：關鍵類別、支援類別、附加類別。</div>
+  <div class="step5-tabs">
+    <button class="step5-tab on" id="step5TabV1" onclick="switchChainView('v1')">AI 全新規劃</button>
+    <button class="step5-tab" id="step5TabV2" onclick="switchChainView('v2')">沿用大千六大鏈</button>
+  </div>
+  <div class="step5-tab-desc" id="step5TabDesc"></div>
+  <div id="p5Content"></div>
+</div>
+
+</div>
+
+<div class="lib-modal" id="libModal">
+  <div class="lib-modal-bg" onclick="closeLib()"></div>
+  <div class="lib-modal-card">
+    <div class="lib-modal-header">
+      <div>
+        <div class="lib-modal-title"><em>分會知識庫</em></div>
+        <div class="lib-modal-sub">共 <span id="libCountModal">0</span> 位成員 · 每人最多保留 3 個版本</div>
+      </div>
+      <button class="lib-close" onclick="closeLib()" title="關閉">×</button>
+    </div>
+    <div class="lib-search-wrap">
+      <input type="text" class="lib-search" placeholder="搜尋姓名或產業別..." oninput="filterLib(this.value)">
+    </div>
+    <div class="lib-modal-body" id="libBody"></div>
+    <div class="lib-modal-footer">
+      <div class="lib-footer-info" style="color:var(--sage);font-weight:500;">✓ 此版本資料儲存於瀏覽器，永久保留<br><span style="color:var(--sub);font-weight:400;">建議仍定期匯出 .json 備份，方便換裝置使用</span></div>
+      <div class="lib-footer-actions">
+        <input type="file" id="libImportInput" accept=".json,application/json" style="display:none" onchange="importFromJSON(event)">
+        <button class="btn btn-gold btn-sm" onclick="exportAllAsJSON()">匯出 .json</button>
+        <button class="btn btn-outline btn-sm" onclick="document.getElementById('libImportInput').click()" style="color:var(--gold);border-color:var(--gold);">匯入 .json 還原</button>
+        <button class="btn btn-outline btn-sm" onclick="restoreFromBackup()" style="color:var(--sage);">備份還原</button>
+        <button class="btn btn-outline btn-sm" onclick="downloadAllMembers()">下載 .txt</button>
+        <button class="btn btn-dark btn-sm" onclick="closeLib()">關閉</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════ CONSTANTS ═══════════
+const DACHIEN_CHAINS=['一、企業服務升級','二、餐飲與活動','三、房屋工程','四、投資理財傳承','五、身心健康','六、個人品牌發展'];
+const FIELD_LABELS={name:'姓名',industry:'產業別',clients:'客戶表',unique:'業務特色',bg:'背景資源'};
+const REQUIRED_FIELDS=['name','industry','clients','unique','bg'];
+const MAX_VERSIONS=3;
+
+const STEP5_DESC={
+  v1:'不考慮分會原本的分類方式，AI 根據所有成員資料 + 招募清單，從零規劃 6-10 條最合理的產業服務鏈。',
+  v2:'沿用大千分會現有的六大產業服務鏈（企業服務升級、餐飲與活動、房屋工程、投資理財傳承、身心健康、個人品牌發展），把每位成員與招募項目分配進去；難歸類的才建立新類別。'
+};
+
+// ════ LinkedIn / 104 真實職類規則（嚴格規範 AI 輸出）════
+const LINKEDIN_104_GUIDE = `
+【專業別命名嚴格規則 — 必須完全遵守】
+所有「專業別」「name」「specialty」欄位的值，必須是 LinkedIn 或 104 人力銀行確實存在的標準職類/職務名稱。
+
+❌ 嚴禁自創、組合詞、形容性短語、加上 TA 名稱的複合詞。
+   錯誤範例：「商業模式輔導師」「預防醫學食療顧問」「TA成長教練」「烘焙商品化專家」
+            「個人品牌建構師」「事業規劃顧問師」「成果導向營銷師」「電商導購策略師」
+
+✓ 必須使用真實存在的職稱，從以下類別挑選最合適的：
+  行政管理 → 行政專員、人資專員、人資顧問、教育訓練講師、招募顧問、勞資顧問、特助、總務
+  財會稅務 → 會計師、記帳士、稅務顧問、財務顧問、稽核師、財務分析師、出納
+  業務銷售 → 業務專員、業務經理、業務顧問、商務開發、客戶經理、通路業務、國外業務
+  行銷企劃 → 行銷企劃、品牌行銷、產品經理、社群行銷、內容行銷、SEO 專員、廣告投手、
+            活動企劃、公關專員、媒體採購、文案企劃、KOL 經紀、數位行銷專員、電商行銷
+  設計創意 → 平面設計師、UI/UX 設計師、網頁設計師、室內設計師、商業空間設計師、
+            工業設計師、服裝設計師、品牌設計師、包裝設計師、插畫家、影片剪輯師、
+            攝影師、商業攝影師、動畫師、3D 建模師、新媒體設計
+  開發技術 → 軟體工程師、前端工程師、後端工程師、APP 開發工程師、資料分析師、
+            資料工程師、AI 工程師、IT 顧問、網站開發、自動化工程師、雲端架構師
+  法務專業 → 律師、商業律師、智財律師、家事律師、勞動律師、地政士、代書、商標代理、專利代理
+  投資理財 → 理財顧問、投資顧問、保險經紀人、保險業務員、證券營業員、財富管理顧問、
+            房貸顧問、稅務規劃顧問、資產傳承顧問
+  不動產類 → 不動產經紀人、房屋仲介、商用不動產、土地開發、建築師、估價師、結構技師、
+            室內裝修工程師
+  餐飲食品 → 廚師、主廚、料理顧問、烘焙師、甜點師、調酒師、咖啡師、品酒師、
+            食品安全顧問、餐廳營運顧問、菜單研發顧問、私廚
+  教育培訓 → 補教老師、家教、語言老師、企業講師、簡報訓練師、職涯顧問、學習顧問、
+            留遊學顧問、口才訓練師
+  醫療健康 → 醫師、護理師、藥師、營養師、運動營養師、心理諮商師、臨床心理師、
+            物理治療師、職能治療師、語言治療師、聽力師
+  美容美學 → 美容師、美髮師、美甲師、芳療師、美睫師、形象顧問、穿搭顧問、造型師、
+            彩妝師、新娘秘書、婚禮顧問
+  生活服務 → 整理收納師、寵物美容師、寵物訓練師、家事管家、保母、月子護理師、
+            居家修繕、室內清潔
+  運動健身 → 健身教練、瑜伽老師、皮拉提斯老師、運動表現教練、運動傷害防護員
+  身心靈類 → 命理師、塔羅師、占星師、能量療癒師、催眠師、正念引導師、靜心引導師
+  旅遊休閒 → 導遊、領隊、旅遊顧問、活動主持人
+  顧問策略 → 管理顧問、企業顧問、組織發展顧問、商業策略顧問、流程改善顧問、營運顧問
+
+如有特殊需求，請選擇最接近的真實職稱。絕對不可自創新名詞。
+若該專業在 LinkedIn / 104 上的標準寫法與台灣慣用名稱不同，採用 104 人力銀行的中文職類名稱。
+`;
+
+function fillDachienMembers(){
+  document.getElementById('f_members').value='林容安壽險顧問、林暉勝個人財務顧問、謝欣紘訂製旅遊、蔡秉夆證券業、李柏霖藝文空間裝修、王彥翔地暖通風設備、郭鈜芯居家鍍膜、江宜家視覺設計、王翎短影音製作、張彥婷插畫設計、李旬玥形象穿搭、曾郁蓉基因檢測、游舒閔生活型態醫學、魏鳳萱阿卡西紀錄解讀師、鄭翔元高端水晶、蔣文欣情緒引導教練、林佳潔輕珠寶設計、許雋詳烘焙業、何信宏客製化西點、楊引弘教育課程規劃、童畊翰企業發展顧問';
+}
+
+function fileToBase64(file){
+  return new Promise((res,rej)=>{
+    const r=new FileReader();
+    r.onload=()=>res(r.result.split(',')[1]);
+    r.onerror=()=>rej(new Error('讀取檔案失敗'));
+    r.readAsDataURL(file);
+  });
+}
+
+// ═══════════ STATE ═══════════
+const S={
+  name:'',industry:'',clients:'',unique:'',bg:'',members:'',
+  taResult:null,
+  selectedTAs:[],
+  teamResults:{},
+  teamSelections:{},
+  recruitResult:null,
+  chainResultV1:null,
+  chainResultV2:null,
+  chainViewMode:'v1',
+  _lastUploadFields:null,    // tracks which fields have been touched by upload
+  _formInitialized:false
+};
+let reached=1;
+let p3ActiveTA=0;
+
+const MSGS=['讀取資料中...','分析客戶樣貌...','歸納 TA 輪廓...','比對會內成員...','建立協力團隊...','產出行動建議...'];
+const STEP5_MSGS=['載入分會所有成員...','分析成員業務鏈接...','歸納客戶服務路徑...','分配關鍵/支援/附加...','產出協作藍圖...'];
+
+function tryGo(n){if(n<=reached)goStep(n);}
+function goStep(n){
+  [1,2,3,4,5].forEach(i=>{
+    document.getElementById('p'+i).classList.toggle('show',i===n);
+    const rs=document.getElementById('rs'+i);
+    rs.classList.toggle('active',i===n);
+    rs.classList.toggle('done',i<n);
+  });
+  window.scrollTo(0,0);
+}
+function unlock(n){reached=Math.max(reached,n);}
+
+function loadHTML(msg,msgs){
+  const initial=(msgs||MSGS)[0];
+  return `<div class="loading"><div class="ring"></div><p>${msg}</p><div class="lstep" id="lstep">${initial}</div></div>`;
+}
+function startMsgCycle(msgs){
+  const arr=msgs||MSGS;
+  let i=0;
+  return setInterval(()=>{i=(i+1)%arr.length;const e=document.getElementById('lstep');if(e)e.textContent=arr[i];},2200);
+}
+
+function safeJSON(raw){
+  const clean=raw.replace(/```json|```/g,'').trim();
+  try{return JSON.parse(clean);}
+  catch(e){
+    const last=clean.lastIndexOf('}');
+    if(last>0){try{return JSON.parse(clean.slice(0,last+1));}catch(e2){}}
+    throw new Error('JSON解析失敗：'+e.message);
+  }
+}
+
+function escapeHtml(s){
+  if(s==null)return '';
+  return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+// ═══════════ FIELD STATUS / VALIDATION ═══════════
+function getFormFields(){
+  return {
+    name:document.getElementById('f_name').value.trim(),
+    industry:document.getElementById('f_industry').value.trim(),
+    clients:document.getElementById('f_clients').value.trim(),
+    unique:document.getElementById('f_unique').value.trim(),
+    bg:document.getElementById('f_bg').value.trim()
+  };
+}
+
+function checkFieldStatus(){
+  const f=getFormFields();
+  const status={};
+  let filled=0;
+  REQUIRED_FIELDS.forEach(k=>{
+    const v=f[k]||'';
+    const isFilled=v.length>=(k==='name'||k==='industry'?1:8); // tighter check: 客戶/特色/背景需有實質內容
+    status[k]={value:v,filled:isFilled};
+    if(isFilled)filled++;
+  });
+  return {status,filled,total:REQUIRED_FIELDS.length};
+}
+
+function renderFieldStatus(){
+  const box=document.getElementById('fieldStatusBox');
+  if(!box)return;
+  const f=getFormFields();
+  const anyFilled=Object.values(f).some(v=>v&&v.length>0);
+  if(!anyFilled){box.innerHTML='';return;}
+  const {status,filled,total}=checkFieldStatus();
+  let progressClass,progressText;
+  if(filled===total){progressClass='complete';progressText=`✓ ${filled} / ${total} · 五表內容完整`;}
+  else if(filled===0){progressClass='empty';progressText=`${filled} / ${total}`;}
+  else{progressClass='partial';progressText=`${filled} / ${total} · 部分完成`;}
+
+  const items=REQUIRED_FIELDS.map(k=>{
+    const s=status[k];
+    const preview=s.value?(s.value.length>40?s.value.slice(0,38)+'...':s.value):'未填入';
+    return `<div class="fs-item">
+      <span class="fs-icon ${s.filled?'ok':'miss'}">${s.filled?'✓':'!'}</span>
+      <span class="fs-lbl">${FIELD_LABELS[k]}</span>
+      <span class="fs-val ${s.filled?'':'miss'}">${escapeHtml(preview)}</span>
+    </div>`;
+  }).join('');
+
+  const showSuppl=filled<total;
+  box.innerHTML=`<div class="field-status">
+    <div class="fs-head">
+      <div class="fs-title">五表內容檢核</div>
+      <div class="fs-progress ${progressClass}">${progressText}</div>
+    </div>
+    <div class="fs-list">${items}</div>
+    <div class="fs-actions">
+      ${showSuppl?`<span class="fs-suppl-trigger">缺少欄位？可上傳補充資料、或直接在下方手動填寫</span>
+        <button class="btn btn-gold btn-sm" onclick="document.getElementById('fiveTableSupplInput').click()">+ 上傳補充資料</button>`:`<span style="font-size:11px;color:var(--sage);">五表已完整，可進行分析</span>`}
+    </div>
+  </div>`;
+}
+
+function onFormChange(){
+  if(!S._formInitialized)return;
+  renderFieldStatus();
+}
+
+// ═══════════ UPLOAD (with multi-file merge) ═══════════
+async function uploadFiveTable(input,isSupplementary){
+  const file=input.files[0];
+  if(!file)return;
+  const status=document.getElementById('uploadStatus');
+  const prefix=isSupplementary?'📎 補充資料':'📄';
+  status.innerHTML=`<span style="color:var(--gold);">${prefix} 正在讀取 ${escapeHtml(file.name)}...</span>`;
+
+  try{
+    if(file.size>10*1024*1024)throw new Error('檔案超過 10MB');
+    const base64=await fileToBase64(file);
+    const mt=file.type;
+
+    const extractPrompt=`這是一份 BNI 標準五表（會員業務資料表）。請從中提取以下五個欄位，並以 JSON 格式輸出（只輸出 JSON，不要任何其他文字、不要 markdown 標記）：
+
+{
+  "name": "會員姓名",
+  "industry": "產業別或公司名稱",
+  "clients": "十大客戶表的內容，每個客戶獨立一行，盡量保留客戶類型/服務內容/收費金額/成效細節，多個客戶用換行分隔",
+  "unique": "整合「特殊銷售主張與獨特性」和「為何別人需要你公司的產品或服務」兩欄的內容成一段文字",
+  "bg": "歷年的案例、工作經歷或特殊背景資源"
+}
+
+規則：
+1. 全部使用繁體中文
+2. 客戶表盡量保留原始細節
+3. 若某欄位在表中為空白，回傳空字串
+4. 不要加任何 markdown 標記或說明文字`;
+
+    let content;
+    if(mt==='application/pdf'){
+      content=[{type:"document",source:{type:"base64",media_type:"application/pdf",data:base64}},{type:"text",text:extractPrompt}];
+    }else if(mt.startsWith('image/')){
+      const imgType=mt==='image/jpg'?'image/jpeg':mt;
+      content=[{type:"image",source:{type:"base64",media_type:imgType,data:base64}},{type:"text",text:extractPrompt}];
+    }else{
+      throw new Error('僅支援 PDF 或圖片');
+    }
+
+    // 強烈醒目 loading 狀態：邊框流光 + 大字 + 跳動點
+    const _aiCard=document.querySelector('.upload-card');
+    if(_aiCard)_aiCard.classList.add('ai-loading');
+    status.innerHTML=`<div class="ai-loading-strong">
+      <div class="ai-ls-title"><span class="ai-ls-spinner"></span>AI 解析中<span class="ai-ls-dots"><i></i><i></i><i></i></span></div>
+      <div class="ai-ls-sub">正在辨識 <strong>${escapeHtml(file.name)}</strong> 的五表內容<br>通常需要 <strong>10–20 秒</strong>，請稍候</div>
+    </div>`;
+
+    const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:2500,messages:[{role:'user',content:content}]})});
+    const data=await res.json();
+    if(data.error)throw new Error(data.error.message||'API 錯誤');
+    const raw=data.content.map(i=>i.text||'').join('');
+    const parsed=safeJSON(raw);
+
+    // ── Merge into form ──
+    const filled=mergeIntoForm(parsed,isSupplementary);
+
+    // Reset file input so same file can be re-uploaded if needed
+    input.value='';
+
+    if(filled===0){
+      status.innerHTML=`<span style="color:var(--rust-l);">⚠ 未能辨識出五表內容，請確認檔案是 BNI 標準五表，或改為手動填寫。</span>`;
+      renderFieldStatus();
+      return;
+    }
+
+    // After successful merge, render field status
+    renderFieldStatus();
+
+    const {filled:fieldsFilled,total}=checkFieldStatus();
+    let msgPrefix=isSupplementary?`✓ 補充資料已合併（本次讀入 ${filled} 個欄位）`:`✓ 已自動填入 ${filled}/5 個欄位`;
+    let cloudMsg='';
+
+    // Save to library only on first upload (not on supplementary, since user might re-upload)
+    // Actually: save on every successful upload, with version management
+    const result=await saveToChapterLibrary(parsed,{isSupplementary});
+    if(result.ok){
+      const action=isSupplementary?'補充資料合併到當前版本':(result.isUpdate?`已建立新版本（${result.versionLabel}，共 ${result.totalVersions} 個版本）`:'已新增到分會知識庫');
+      cloudMsg=`<br><span style="color:var(--gold);">☁ ${action}</span>`;
+      refreshLibCount();
+      // Refresh returning user panel to reflect new versions
+      renderReturningPanel();
+    }
+
+    let completeness='';
+    if(fieldsFilled<total){
+      const missing=REQUIRED_FIELDS.filter(k=>!checkFieldStatus().status[k].filled).map(k=>FIELD_LABELS[k]).join('、');
+      completeness=`<br><span style="color:var(--rust-l);font-size:11px;">尚缺：${missing}（可再上傳補充、或下方手動填寫）</span>`;
+    }else{
+      completeness=`<br><span style="color:var(--sage);font-size:11px;">五表已完整，可進行下一步分析</span>`;
+    }
+
+    status.innerHTML=`<span style="color:var(--sage);">${msgPrefix}</span>${cloudMsg}${completeness}`;
+  }catch(e){
+    input.value='';
+    status.innerHTML=`<span style="color:var(--rust-l);">讀取失敗：${escapeHtml(e.message)}</span>`;
+  }finally{
+    // 確保 loading 狀態必定被清除（無論成功、失敗、提前 return）
+    const _ce=document.querySelector('.upload-card');
+    if(_ce)_ce.classList.remove('ai-loading');
+  }
+}
+
+// Merge extracted data into form. Returns count of filled-in fields.
+function mergeIntoForm(parsed,isSupplementary){
+  let filledCount=0;
+  const fieldMap={name:'f_name',industry:'f_industry',clients:'f_clients',unique:'f_unique',bg:'f_bg'};
+  Object.keys(fieldMap).forEach(key=>{
+    const elId=fieldMap[key];
+    const el=document.getElementById(elId);
+    if(!el)return;
+    const newVal=(parsed[key]||'').trim();
+    if(!newVal)return;
+    const curVal=el.value.trim();
+    if(!curVal){
+      // Empty field: just fill
+      el.value=newVal;
+      filledCount++;
+    }else if(isSupplementary){
+      // Field has content + supplementary upload: append if name/industry differ, otherwise concat with separator
+      if(key==='name'||key==='industry'){
+        // For name/industry, supplementary doesn't override
+        return;
+      }
+      // For long text fields, append with separator
+      if(curVal.indexOf(newVal)===-1){
+        el.value=curVal+'\n\n[補充資料]\n'+newVal;
+        filledCount++;
+      }
+    }else{
+      // First upload but field already has content (e.g., user typed first then uploaded): replace
+      el.value=newVal;
+      filledCount++;
+    }
+  });
+  S._formInitialized=true;
+  return filledCount;
+}
+
+// ═══════════ CHAPTER LIBRARY (with versioning) ═══════════
+/* Schema:
+{
+  name, industry,
+  clients, unique, bg,    // active = versions[0]
+  uploadedAt,
+  versions: [             // up to MAX_VERSIONS (3); [0] is current
+    { clients, unique, bg, savedAt, label }
+  ],
+  recruits: [...],
+  recruitsUpdatedAt
+}
+*/
+
+// ═══════════ STORAGE LAYER ═══════════
+// 此版本使用 localStorage（瀏覽器原生），資料永久保存在使用者瀏覽器中。
+// 部署到 GitHub Pages 等靜態網站後，程式碼更新不會影響使用者資料。
+const STORAGE_KEY='chapter_library';
+const STORAGE_BACKUP_KEY='chapter_library_backup';
+const STORAGE_PRE_RESTORE_KEY='chapter_library_pre_restore';
+
+function _storageGet(key){
+  try{
+    const v=localStorage.getItem(key);
+    return v===null?null:v;
+  }catch(e){return null;}
+}
+function _storageSet(key,value){
+  try{localStorage.setItem(key,value);return true;}
+  catch(e){
+    if(e.name==='QuotaExceededError')alert('瀏覽器儲存空間已滿，請先匯出 .json 備份後刪除部分資料');
+    return false;
+  }
+}
+
+async function saveToChapterLibrary(data,opts={}){
+  try{
+    if(!data.name)return {ok:false};
+
+    // 安全機制 1：讀取時若內容存在但解析失敗 → 中止寫入
+    let lib=[];
+    const raw=_storageGet(STORAGE_KEY);
+    if(raw!==null){
+      try{lib=JSON.parse(raw);}
+      catch(e){return {ok:false,error:'資料解析失敗，已中止寫入以保護現有內容'};}
+      if(!Array.isArray(lib))return {ok:false,error:'資料格式異常，已中止寫入'};
+    }
+
+    // 安全機制 2：僅當實際有資料時才備份
+    if(lib.length>0)_storageSet(STORAGE_BACKUP_KEY,JSON.stringify(lib));
+
+    const now=new Date().toISOString();
+    const idx=lib.findIndex(m=>m.name===data.name);
+    let isUpdate=idx>=0;
+    let versionLabel='v1';
+    let totalVersions=1;
+
+    const currentForm={
+      clients:document.getElementById('f_clients').value.trim(),
+      unique:document.getElementById('f_unique').value.trim(),
+      bg:document.getElementById('f_bg').value.trim()
+    };
+
+    if(isUpdate){
+      const entry=lib[idx];
+      entry.industry=data.industry||entry.industry;
+      if(!Array.isArray(entry.versions))entry.versions=[];
+
+      if(opts.isSupplementary && entry.versions.length>0){
+        entry.versions[0]={
+          clients:currentForm.clients,unique:currentForm.unique,bg:currentForm.bg,
+          savedAt:now,label:entry.versions[0].label||'v1'
+        };
+      }else{
+        const nextNum=entry.versions.length>0?(parseInt((entry.versions[0].label||'v0').replace('v',''))||0)+1:1;
+        const newVer={
+          clients:currentForm.clients,unique:currentForm.unique,bg:currentForm.bg,
+          savedAt:now,label:'v'+nextNum
+        };
+        entry.versions.unshift(newVer);
+        entry.versions=entry.versions.slice(0,MAX_VERSIONS);
+        versionLabel=newVer.label;
+      }
+
+      entry.clients=currentForm.clients;
+      entry.unique=currentForm.unique;
+      entry.bg=currentForm.bg;
+      entry.uploadedAt=now;
+      totalVersions=entry.versions.length;
+    }else{
+      const newEntry={
+        name:data.name,industry:data.industry||'',
+        clients:currentForm.clients,unique:currentForm.unique,bg:currentForm.bg,
+        uploadedAt:now,
+        versions:[{clients:currentForm.clients,unique:currentForm.unique,bg:currentForm.bg,savedAt:now,label:'v1'}]
+      };
+      lib.push(newEntry);
+      versionLabel='v1';totalVersions=1;
+    }
+
+    if(!_storageSet(STORAGE_KEY,JSON.stringify(lib)))return {ok:false,error:'儲存失敗'};
+    return {ok:true,isUpdate,total:lib.length,versionLabel,totalVersions};
+  }catch(e){
+    return {ok:false,error:e.message};
+  }
+}
+
+async function loadChapterLibrary(){
+  try{
+    let lib=null;
+    const raw=_storageGet(STORAGE_KEY);
+    if(raw){
+      try{lib=JSON.parse(raw);}catch(e){lib=null;}
+    }
+    if(lib===null||!Array.isArray(lib)){
+      // 主庫不可用 → 嘗試備份
+      const bRaw=_storageGet(STORAGE_BACKUP_KEY);
+      if(bRaw){
+        try{lib=JSON.parse(bRaw);}catch(e){lib=null;}
+      }
+    }
+    if(!Array.isArray(lib))return[];
+
+    // 欄位遷移：僅附加，不刪除
+    lib.forEach(m=>{
+      if(!Array.isArray(m.versions)){
+        m.versions=[{
+          clients:m.clients||'',unique:m.unique||'',bg:m.bg||'',
+          savedAt:m.uploadedAt||new Date().toISOString(),label:'v1'
+        }];
+      }
+    });
+    return lib;
+  }catch(e){return[];}
+}
+
+async function saveRecruitsToLibrary(name,industry,recruits){
+  try{
+    if(!name)return false;
+
+    let lib=[];
+    const raw=_storageGet(STORAGE_KEY);
+    if(raw!==null){
+      try{lib=JSON.parse(raw);}catch(e){return false;}
+      if(!Array.isArray(lib))return false;
+    }
+
+    if(lib.length>0)_storageSet(STORAGE_BACKUP_KEY,JSON.stringify(lib));
+
+    const idx=lib.findIndex(m=>m.name===name);
+    if(idx>=0){lib[idx].recruits=recruits;lib[idx].recruitsUpdatedAt=new Date().toISOString();}
+    else{lib.push({name,industry:industry||'',clients:'',unique:'',bg:'',uploadedAt:new Date().toISOString(),versions:[],recruits,recruitsUpdatedAt:new Date().toISOString()});}
+
+    if(!_storageSet(STORAGE_KEY,JSON.stringify(lib)))return false;
+    refreshLibCount();
+    return true;
+  }catch(e){return false;}
+}
+    const idx=lib.findIndex(m=>m.name===data.name);
+    let isUpdate=idx>=0;
+    let versionLabel='v1';
+    let totalVersions=1;
+
+    const currentForm={
+      clients:document.getElementById('f_clients').value.trim(),
+      unique:document.getElementById('f_unique').value.trim(),
+      bg:document.getElementById('f_bg').value.trim()
+    };
+
+    if(isUpdate){
+      const entry=lib[idx];
+      entry.industry=data.industry||entry.industry;
+      if(!Array.isArray(entry.versions))entry.versions=[];
+
+      if(opts.isSupplementary && entry.versions.length>0){
+        entry.versions[0]={
+          clients:currentForm.clients,
+          unique:currentForm.unique,
+          bg:currentForm.bg,
+          savedAt:now,
+          label:entry.versions[0].label||'v1'
+        };
+      }else{
+        const nextNum=entry.versions.length>0?(parseInt((entry.versions[0].label||'v0').replace('v',''))||0)+1:1;
+        const newVer={
+          clients:currentForm.clients,
+          unique:currentForm.unique,
+          bg:currentForm.bg,
+          savedAt:now,
+          label:'v'+nextNum
+        };
+        entry.versions.unshift(newVer);
+        entry.versions=entry.versions.slice(0,MAX_VERSIONS);
+        versionLabel=newVer.label;
+      }
+
+      entry.clients=currentForm.clients;
+      entry.unique=currentForm.unique;
+      entry.bg=currentForm.bg;
+      entry.uploadedAt=now;
+      totalVersions=entry.versions.length;
+    }else{
+      const newEntry={
+        name:data.name,
+        industry:data.industry||'',
+        clients:currentForm.clients,
+        unique:currentForm.unique,
+        bg:currentForm.bg,
+        uploadedAt:now,
+        versions:[{
+          clients:currentForm.clients,
+          unique:currentForm.unique,
+          bg:currentForm.bg,
+          savedAt:now,
+          label:'v1'
+        }]
+      };
+      lib.push(newEntry);
+      versionLabel='v1';
+      totalVersions=1;
+    }
+
+    await window.storage.set('chapter_library',JSON.stringify(lib),true);
+    return {ok:true,isUpdate,total:lib.length,versionLabel,totalVersions};
+  }catch(e){
+    console.warn('存入分會知識庫失敗:',e);
+    return {ok:false,error:e.message};
+  }
+}
+
+async function loadChapterLibrary(){
+  try{
+    if(!window.storage)return[];
+    let lib=null;
+
+    // 主庫讀取失敗時，嘗試從備份還原。
+    // 注意：window.storage.get 對「不存在的 key」會 throw（這是正常行為，非錯誤），故靜默處理。
+    try{
+      const r=await window.storage.get('chapter_library',true);
+      if(r&&r.value)lib=JSON.parse(r.value);
+    }catch(e){/* key 不存在或讀取錯誤 — 視為尚無資料 */}
+    if(lib===null){
+      try{
+        const r2=await window.storage.get('chapter_library_backup',true);
+        if(r2&&r2.value)lib=JSON.parse(r2.value);
+      }catch(e2){/* 備份也不存在 — 視為尚無資料 */}
+    }
+    if(!Array.isArray(lib))return[];
+
+    // 欄位遷移僅做附加，絕不刪除任何既有欄位
+    lib.forEach(m=>{
+      if(!Array.isArray(m.versions)){
+        m.versions=[{
+          clients:m.clients||'',
+          unique:m.unique||'',
+          bg:m.bg||'',
+          savedAt:m.uploadedAt||new Date().toISOString(),
+          label:'v1'
+        }];
+      }
+    });
+    return lib;
+  }catch(e){return[];}
+}
+
+async function saveRecruitsToLibrary(name,industry,recruits){
+  try{
+    if(!window.storage||!name)return false;
+
+    // 同樣使用 list + get 雙重確認，避免覆蓋既有資料
+    let keyExists=false;
+    try{
+      const list=await window.storage.list('chapter_library',true);
+      if(list&&Array.isArray(list.keys))keyExists=list.keys.includes('chapter_library');
+      else return false;
+    }catch(e){return false;}
+
+    let lib=[];
+    if(keyExists){
+      try{
+        const r=await window.storage.get('chapter_library',true);
+        if(r&&r.value){
+          try{lib=JSON.parse(r.value);}catch(pe){return false;}
+          if(!Array.isArray(lib))return false;
+        }
+      }catch(e){return false;}
+    }
+
+    // 僅當有資料時備份
+    if(lib.length>0){
+      try{await window.storage.set('chapter_library_backup',JSON.stringify(lib),true);}catch(e){}
+    }
+
+    const idx=lib.findIndex(m=>m.name===name);
+    if(idx>=0){lib[idx].recruits=recruits;lib[idx].recruitsUpdatedAt=new Date().toISOString();}
+    else{lib.push({name,industry:industry||'',clients:'',unique:'',bg:'',uploadedAt:new Date().toISOString(),versions:[],recruits,recruitsUpdatedAt:new Date().toISOString()});}
+    await window.storage.set('chapter_library',JSON.stringify(lib),true);
+    refreshLibCount();
+    return true;
+  }catch(e){console.warn('儲存招募清單失敗:',e);return false;}
+}
+
+// ═══════════ RETURNING USER PANEL ═══════════
+async function renderReturningPanel(){
+  const wrap=document.getElementById('returningWrap');
+  if(!wrap)return;
+  let lib=[];
+  try{lib=await loadChapterLibrary();}catch(e){lib=[];}
+
+  // ── EMPTY STATE: explain the feature even before any data exists ──
+  if(!lib||lib.length===0){
+    wrap.innerHTML=`<div class="returning-card" style="background:linear-gradient(135deg,var(--cream) 0%,#fff 75%);border-color:var(--border);">
+      <div class="returning-head">
+        <div class="returning-title" style="color:var(--ink);">個人版本紀錄</div>
+        <span class="returning-badge" style="background:var(--sub);">尚無資料</span>
+      </div>
+      <div style="font-size:12px;color:var(--sub);line-height:1.7;">
+        上傳五表後，系統會自動建立版本紀錄（<strong style="color:var(--gold);">每位成員最多保留 3 個版本</strong>）。<br>
+        下次來訪時，這裡會出現你的姓名與版本選單，<strong style="color:var(--gold);">直接讀取資料不必重新上傳</strong>。
+      </div>
+      <div style="margin-top:.85rem;padding-top:.85rem;border-top:1px dashed var(--border);font-size:11px;color:var(--rust-l);line-height:1.7;">
+        <strong>之前曾上傳過資料但消失了？</strong><br>
+        <span style="color:var(--sub);">系統版本更新時，瀏覽器儲存可能被重置。請打開知識庫，點「匯入 .json 還原」載入先前匯出的備份檔。</span>
+        <button class="btn btn-outline btn-sm" style="margin-top:.5rem;color:var(--gold);border-color:var(--gold);" onclick="openLib()">開啟知識庫 →</button>
+      </div>
+    </div>`;
+    return;
+  }
+
+  // ── HAS DATA: returning user picker ──
+  const opts=lib.map((m,i)=>{
+    const verCount=Array.isArray(m.versions)?m.versions.length:1;
+    return `<option value="${i}">${escapeHtml(m.name)}　·　${escapeHtml(m.industry||'未填產業')}　(${verCount} 個版本)</option>`;
+  }).join('');
+
+  wrap.innerHTML=`<div class="returning-card">
+    <div class="returning-head">
+      <div class="returning-title">歡迎回來</div>
+      <span class="returning-badge">${lib.length} 位成員已登錄</span>
+    </div>
+    <div style="font-size:12px;color:var(--sub);margin-bottom:.7rem;line-height:1.55;">從知識庫中載入既有的 5-table 資料，<strong style="color:var(--sage);">不必重複上傳</strong>。每位成員最多保留 3 個版本，可選舊版本對照。</div>
+    <div class="returning-row">
+      <select id="returningSelect" onchange="onReturningSelect()">
+        <option value="">— 選擇姓名 —</option>
+        ${opts}
+      </select>
+      <button class="btn btn-sage btn-sm" id="returningLoadBtn" onclick="loadReturningUser()" disabled>載入此資料</button>
+    </div>
+    <div id="returningVersionWrap"></div>
+  </div>`;
+}
+
+function onReturningSelect(){
+  const sel=document.getElementById('returningSelect');
+  const idx=sel.value;
+  const btn=document.getElementById('returningLoadBtn');
+  const verWrap=document.getElementById('returningVersionWrap');
+  if(idx===''){
+    btn.disabled=true;
+    verWrap.innerHTML='';
+    return;
+  }
+  btn.disabled=false;
+
+  loadChapterLibrary().then(lib=>{
+    const m=lib[parseInt(idx)];
+    if(!m||!Array.isArray(m.versions)||m.versions.length<=1){
+      verWrap.innerHTML='';
+      return;
+    }
+    const chips=m.versions.map((v,vi)=>{
+      const date=v.savedAt?new Date(v.savedAt).toLocaleDateString('zh-TW'):'';
+      const isCurrent=vi===0;
+      return `<button class="ver-chip ${isCurrent?'on':''}" data-vi="${vi}" onclick="pickVersion(${vi})">
+        <span class="vlbl">${escapeHtml(v.label||('v'+(m.versions.length-vi)))}</span>
+        <span class="vdate">${date}</span>
+        ${isCurrent?' · 最新':''}
+      </button>`;
+    }).join('');
+    verWrap.innerHTML=`<div style="font-size:10px;color:var(--sub);margin-top:.85rem;letter-spacing:.06em;">選擇版本（最多保留 3 個）</div>
+      <div class="returning-versions">${chips}</div>`;
+    window._pickedVersion=0;
+  });
+}
+
+function pickVersion(vi){
+  window._pickedVersion=vi;
+  document.querySelectorAll('.ver-chip').forEach(c=>c.classList.toggle('on',parseInt(c.dataset.vi)===vi));
+}
+
+async function loadReturningUser(){
+  const sel=document.getElementById('returningSelect');
+  const idx=sel.value;
+  if(idx==='')return;
+  const lib=await loadChapterLibrary();
+  const m=lib[parseInt(idx)];
+  if(!m)return;
+
+  const vi=window._pickedVersion||0;
+  const v=Array.isArray(m.versions)&&m.versions[vi]?m.versions[vi]:{clients:m.clients,unique:m.unique,bg:m.bg};
+
+  document.getElementById('f_name').value=m.name||'';
+  document.getElementById('f_industry').value=m.industry||'';
+  document.getElementById('f_clients').value=v.clients||'';
+  document.getElementById('f_unique').value=v.unique||'';
+  document.getElementById('f_bg').value=v.bg||'';
+
+  S._formInitialized=true;
+  renderFieldStatus();
+
+  const verLabel=v.label||('v'+(m.versions?.length-vi||1));
+  const verDate=v.savedAt?new Date(v.savedAt).toLocaleDateString('zh-TW'):'';
+  document.getElementById('uploadStatus').innerHTML=`<span style="color:var(--sage);">✓ 已從知識庫載入 ${escapeHtml(m.name)}（${verLabel}　${verDate}）</span><br><span style="font-size:11px;color:var(--sub);">資料已填入下方表單，可直接編輯或上傳補充資料</span>`;
+
+  // Scroll to upload area
+  document.querySelector('.upload-card').scrollIntoView({behavior:'smooth',block:'center'});
+}
+
+// ═══════════ LIBRARY VIEWER ═══════════
+async function openLib(){
+  const lib=await loadChapterLibrary();
+  window._libCache=lib;
+  renderLib(lib);
+  document.getElementById('libModal').classList.add('show');
+  document.body.style.overflow='hidden';
+}
+function closeLib(){
+  document.getElementById('libModal').classList.remove('show');
+  document.body.style.overflow='';
+}
+function renderLib(lib){
+  lib.sort((a,b)=>{const da=b.recruitsUpdatedAt||b.uploadedAt||'';const db=a.recruitsUpdatedAt||a.uploadedAt||'';return da.localeCompare(db);});
+  const body=document.getElementById('libBody');
+  const cnt=document.getElementById('libCountModal');
+  if(cnt)cnt.textContent=lib.length;
+  if(lib.length===0){body.innerHTML='<div class="lib-empty">尚未有成員上傳 5-table。<br>從上方上傳，建立分會的共享知識庫。</div>';return;}
+  body.innerHTML=lib.map((m,i)=>{
+    const date=m.uploadedAt?new Date(m.uploadedAt).toLocaleDateString('zh-TW'):'';
+    const recruitDate=m.recruitsUpdatedAt?new Date(m.recruitsUpdatedAt).toLocaleDateString('zh-TW'):'';
+    const hasRecruits=Array.isArray(m.recruits)&&m.recruits.length>0;
+    const verCount=Array.isArray(m.versions)?m.versions.length:1;
+    const versionTag=verCount>1?`<span class="lib-versions-tag">${verCount} 個版本</span>`:'';
+    return `<div class="lib-entry" data-idx="${i}">
+      <div class="lib-entry-head" onclick="toggleLibEntry(${i})">
+        <div style="flex:1;min-width:0;">
+          <div class="lib-entry-name">${escapeHtml(m.name)}<span class="lib-ind">${escapeHtml(m.industry||'')}</span>${versionTag}${hasRecruits?`<span class="lib-recruits-tag">招募清單 ${m.recruits.length}項</span>`:''}</div>
+          <div class="lib-entry-meta">最後更新 ${date||'未知'}${hasRecruits?` · 招募 ${recruitDate}`:''}</div>
+        </div>
+        <div class="lib-entry-arrow">⌄</div>
+      </div>
+      <div class="lib-entry-body">
+        ${m.unique?`<div class="lib-section"><div class="lib-section-h">業務特色與獨特性</div><div class="lib-section-c">${escapeHtml(m.unique)}</div></div>`:''}
+        ${m.clients?`<div class="lib-section"><div class="lib-section-h">客戶表</div><div class="lib-section-c">${escapeHtml(m.clients)}</div></div>`:''}
+        ${m.bg?`<div class="lib-section"><div class="lib-section-h">背景資源</div><div class="lib-section-c">${escapeHtml(m.bg)}</div></div>`:''}
+        ${verCount>0?`<div class="lib-section"><div class="lib-section-h">版本歷史（最多 ${MAX_VERSIONS} 個）</div><div class="lib-version-list">${(m.versions||[]).map((v,vi)=>{
+          const vdt=v.savedAt?new Date(v.savedAt).toLocaleString('zh-TW'):'';
+          return `<div class="lib-version-row"><span><span class="vlbl">${escapeHtml(v.label||('v'+(verCount-vi)))}</span>${vi===0?' · 最新（當前使用）':''}</span><span>${vdt}</span></div>`;
+        }).join('')}</div></div>`:''}
+        ${hasRecruits?`<div class="lib-section"><div class="lib-section-h">招募優先清單</div><div class="lib-recruit-list">${m.recruits.map(r=>`<div class="lib-recruit-item"><span class="pri" style="color:${r.priority==='最高'?'var(--rust-l)':r.priority==='高'?'var(--gold)':'var(--slate-l)'};">${escapeHtml(r.priority||'')}</span>${escapeHtml(r.name||'')}　·　${escapeHtml(r.reason||'')}</div>`).join('')}</div></div>`:''}
+        <div class="lib-actions">
+          <button class="btn btn-outline btn-sm" onclick="event.stopPropagation();downloadMember(${i},'txt')">下載 .txt</button>
+          <button class="btn btn-outline btn-sm" onclick="event.stopPropagation();downloadMember(${i},'json')">下載 .json</button>
+          <button class="btn btn-outline btn-sm" style="color:var(--rust-l);" onclick="event.stopPropagation();deleteMember(${i})">刪除</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+function toggleLibEntry(idx){
+  const e=document.querySelector(`.lib-entry[data-idx="${idx}"]`);
+  if(!e)return;
+  e.classList.toggle('open');
+  const arrow=e.querySelector('.lib-entry-arrow');
+  if(arrow)arrow.textContent=e.classList.contains('open')?'⌃':'⌄';
+}
+async function deleteMember(idx){
+  if(!confirm('確定刪除此成員的所有資料（含所有版本與招募清單）？\n\n系統會自動建立備份，可在知識庫底部「從備份還原」找回。'))return;
+  let lib=window._libCache||await loadChapterLibrary();
+  // 刪除前必定備份
+  _storageSet(STORAGE_BACKUP_KEY,JSON.stringify(lib));
+  lib.splice(idx,1);
+  _storageSet(STORAGE_KEY,JSON.stringify(lib));
+  window._libCache=lib;
+  renderLib(lib);
+  refreshLibCount();
+  renderReturningPanel();
+}
+
+async function restoreFromBackup(){
+  try{
+    let backup=null;
+    const raw=_storageGet(STORAGE_BACKUP_KEY);
+    if(raw){try{backup=JSON.parse(raw);}catch(e){alert('讀取備份失敗：'+e.message);return;}}
+    if(!backup||!Array.isArray(backup)){alert('目前沒有可用的備份');return;}
+    if(backup.length===0){
+      if(!confirm('備份內容為空（0 位成員）。仍要套用嗎？\n\n當前資料將被取代為空白知識庫。'))return;
+    }else{
+      if(!confirm(`備份中有 ${backup.length} 位成員的資料。\n\n還原後當前的知識庫內容將被取代（當前狀態會先存到二級備份，可手動找回）。\n\n確定還原嗎？`))return;
+    }
+    // 還原前，將「當前狀態」寫到二級備份，避免雙向損失
+    const cur=_storageGet(STORAGE_KEY);
+    if(cur)_storageSet(STORAGE_PRE_RESTORE_KEY,cur);
+    _storageSet(STORAGE_KEY,JSON.stringify(backup));
+    window._libCache=backup;
+    renderLib(backup);
+    refreshLibCount();
+    renderReturningPanel();
+    alert(`✓ 已還原 ${backup.length} 位成員的資料`);
+  }catch(e){alert('還原失敗：'+e.message);}
+}
+function filterLib(query){
+  const q=query.toLowerCase().trim();
+  document.querySelectorAll('#libBody .lib-entry').forEach(e=>{
+    if(!q){e.style.display='';return;}
+    const text=e.textContent.toLowerCase();
+    e.style.display=text.includes(q)?'':'none';
+  });
+}
+function downloadMember(idx,fmt){
+  const m=window._libCache?.[idx];
+  if(!m)return;
+  if(fmt==='json'){downloadText(JSON.stringify(m,null,2),`${m.name}_5table.json`);return;}
+  const date=m.uploadedAt?new Date(m.uploadedAt).toLocaleString('zh-TW'):'';
+  const rDate=m.recruitsUpdatedAt?new Date(m.recruitsUpdatedAt).toLocaleString('zh-TW'):'';
+  let recruitsBlock='';
+  if(Array.isArray(m.recruits)&&m.recruits.length>0){
+    recruitsBlock=`\n───────────────────────────────────────────\n招募優先清單（${rDate}）\n───────────────────────────────────────────\n${m.recruits.map((r,i)=>`${i+1}. [${r.priority||''}] ${r.name||''}\n   原因：${r.reason||''}\n   去哪找：${r.howToFind||''}`).join('\n\n')}\n`;
+  }
+  let versionsBlock='';
+  if(Array.isArray(m.versions)&&m.versions.length>1){
+    versionsBlock=`\n───────────────────────────────────────────\n版本歷史\n───────────────────────────────────────────\n${m.versions.map((v,vi)=>{
+      const vdt=v.savedAt?new Date(v.savedAt).toLocaleString('zh-TW'):'';
+      return `[${v.label||('v'+(m.versions.length-vi))}] ${vdt}${vi===0?' (當前使用)':''}\n${v.unique?'  特色：'+v.unique.slice(0,80)+'...\n':''}`;
+    }).join('\n')}\n`;
+  }
+  const content=`═══════════════════════════════════════════\n  BNI 標準五表 + 招募清單\n═══════════════════════════════════════════\n\n姓名：${m.name}\n產業別：${m.industry||''}\n最後更新：${date}\n\n───────────────────────────────────────────\n業務特色與獨特性\n───────────────────────────────────────────\n${m.unique||'（未填）'}\n\n───────────────────────────────────────────\n客戶表\n───────────────────────────────────────────\n${m.clients||'（未填）'}\n\n───────────────────────────────────────────\n背景資源\n───────────────────────────────────────────\n${m.bg||'（未填）'}\n${versionsBlock}${recruitsBlock}`;
+  downloadText(content,`${m.name}_5table.txt`);
+}
+async function downloadAllMembers(){
+  const lib=window._libCache||await loadChapterLibrary();
+  if(!lib||lib.length===0){alert('知識庫中尚無資料可下載');return;}
+  const date=new Date().toISOString().slice(0,10);
+  let content=`═══════════════════════════════════════════\n  分會知識庫匯出\n═══════════════════════════════════════════\n\n成員數：${lib.length} 位\n匯出日期：${date}\n\n`;
+  lib.forEach((m,i)=>{
+    const upDate=m.uploadedAt?new Date(m.uploadedAt).toLocaleString('zh-TW'):'';
+    const verCount=Array.isArray(m.versions)?m.versions.length:1;
+    let rb='';
+    if(Array.isArray(m.recruits)&&m.recruits.length>0){
+      rb=`\n▍招募優先清單\n${m.recruits.map((r,j)=>`  ${j+1}. [${r.priority||''}] ${r.name||''} — ${r.reason||''}`).join('\n')}\n`;
+    }
+    content+=`\n═══════════════════════════════════════════\n  [${i+1}] ${m.name}　${m.industry||''}（${verCount} 個版本）\n  最後更新：${upDate}\n═══════════════════════════════════════════\n\n▍業務特色與獨特性\n${m.unique||'（未填）'}\n\n▍客戶表\n${m.clients||'（未填）'}\n\n▍背景資源\n${m.bg||'（未填）'}\n${rb}\n`;
+  });
+  downloadText(content,`分會知識庫_${date}.txt`);
+}
+function downloadText(text,filename){
+  const blob=new Blob([text],{type:'text/plain;charset=utf-8'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url;a.download=filename;
+  document.body.appendChild(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(url);a.remove();},150);
+}
+
+// === JSON 匯出 / 匯入：對抗 storage 在版本更新時被重置的最終保險 ===
+async function exportAllAsJSON(){
+  const lib=window._libCache||await loadChapterLibrary();
+  if(!lib||lib.length===0){alert('知識庫中尚無資料可匯出');return;}
+  const data={_formatVersion:'1.0',_exportedAt:new Date().toISOString(),_memberCount:lib.length,members:lib};
+  const date=new Date().toISOString().slice(0,10).replace(/-/g,'');
+  const time=new Date().toTimeString().slice(0,5).replace(':','');
+  downloadText(JSON.stringify(data,null,2),`分會知識庫_${date}_${time}.json`);
+}
+
+async function importFromJSON(event){
+  const file=event.target.files[0];
+  if(!file)return;
+  try{
+    const text=await file.text();
+    const data=JSON.parse(text);
+    let imported=[];
+    if(Array.isArray(data))imported=data;
+    else if(data.members&&Array.isArray(data.members))imported=data.members;
+    else throw new Error('檔案格式不正確（應為陣列或 {members:[...]} 格式）');
+    if(imported.length===0){alert('檔案中沒有成員資料');return;}
+
+    const existing=await loadChapterLibrary();
+    const msg=existing.length>0
+      ?`要將 ${imported.length} 位成員資料合併進現有 ${existing.length} 位嗎？\n\n• 同名成員會以匯入版本取代\n• 沒有重名的會新增\n\n當前狀態會先寫入備份。`
+      :`將匯入 ${imported.length} 位成員的資料。確定嗎？`;
+    if(!confirm(msg))return;
+
+    if(existing.length>0)_storageSet(STORAGE_BACKUP_KEY,JSON.stringify(existing));
+    const merged=[...existing];
+    imported.forEach(imp=>{
+      if(!imp.name)return;
+      const idx=merged.findIndex(m=>m.name===imp.name);
+      if(idx>=0)merged[idx]=imp;
+      else merged.push(imp);
+    });
+
+    if(!_storageSet(STORAGE_KEY,JSON.stringify(merged))){alert('匯入失敗：儲存錯誤');return;}
+    window._libCache=merged;
+    renderLib(merged);
+    refreshLibCount();
+    renderReturningPanel();
+    alert(`✓ 匯入完成\n知識庫現有 ${merged.length} 位成員（其中 ${imported.length} 位來自匯入檔）`);
+    event.target.value='';
+  }catch(e){
+    alert('匯入失敗：'+e.message+'\n\n請確認檔案是本系統「匯出 .json」產生的格式。');
+  }
+}
+
+async function refreshLibCount(){
+  const lib=await loadChapterLibrary();
+  const span=document.getElementById('libCount');
+  if(span){
+    if(lib.length===0)span.textContent='（暫無資料）';
+    else span.textContent=`已累積 ${lib.length} 位成員`;
+  }
+}
+(function(){
+  const zone=document.getElementById('uploadZone');
+  if(zone){
+    zone.addEventListener('dragover',e=>{e.preventDefault();zone.classList.add('dragover');});
+    zone.addEventListener('dragleave',e=>{if(e.target===zone)zone.classList.remove('dragover');});
+    zone.addEventListener('drop',e=>{
+      e.preventDefault();zone.classList.remove('dragover');
+      const f=e.dataTransfer.files[0];
+      if(f){
+        const input=document.getElementById('fiveTableInput');
+        const dt=new DataTransfer();dt.items.add(f);input.files=dt.files;
+        uploadFiveTable(input,false);
+      }
+    });
+  }
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape'){
+      const m=document.getElementById('libModal');
+      if(m&&m.classList.contains('show'))closeLib();
+    }
+  });
+})();
+window.addEventListener('load',async()=>{
+  await refreshLibCount();
+  await renderReturningPanel();
+});
+
+// Also run immediately since script is at end of body (DOM is ready)
+(async()=>{
+  await refreshLibCount();
+  await renderReturningPanel();
+})();
+
+// ═══════════ STEP 1 → analyze ═══════════
+async function runStep1(){
+  const f=getFormFields();
+  if(!f.name||!f.industry){alert('請至少填入姓名與產業別');return;}
+
+  const {filled,total}=checkFieldStatus();
+  if(filled<total){
+    const missing=REQUIRED_FIELDS.filter(k=>!checkFieldStatus().status[k].filled).map(k=>FIELD_LABELS[k]).join('、');
+    if(!confirm(`五表內容尚未完整（缺：${missing}）。\n\n是否仍要繼續分析？\n（資料越完整，AI 建議越精準）`))return;
+  }
+
+  S.name=f.name;S.industry=f.industry;
+  S.clients=f.clients;S.unique=f.unique;S.bg=f.bg;
+  S.members=document.getElementById('f_members').value.trim();
+  S.taResult=null;S.selectedTAs=[];S.teamResults={};S.teamSelections={};S.recruitResult=null;
+  S.chainResultV1=null;S.chainResultV2=null;
+
+  unlock(2);goStep(2);
+  document.getElementById('p2Content').innerHTML=loadHTML('正在分析 '+f.name+' 的客戶樣貌...');
+  const t=startMsgCycle();
+
+  // 載入分會 5-table 知識庫，用於評估「團隊就緒度」
+  let library=[];
+  try{library=await loadChapterLibrary();}catch(e){library=[];}
+  const others=library.filter(m=>m.name!==S.name);
+  let libCtx='';
+  if(others.length>0){
+    libCtx=`\n\n【分會成員 5-table 知識庫】（${others.length} 位）：\n`+
+      others.map(m=>{
+        const ind=m.industry?`（${m.industry}）`:'';
+        const u=(m.unique||'').replace(/\s+/g,' ').slice(0,80);
+        return `▸ ${m.name}${ind}　${u||''}`;
+      }).join('\n');
+  }
+
+  const prompt=`你是BNI人脈引薦策略顧問。
+
+夥伴資料：
+姓名：${S.name}
+產業別：${S.industry}
+業務特色：${S.unique}
+個人背景：${S.bg}
+客戶表：
+${S.clients}
+
+分會現有成員名單：${S.members||'（未填）'}${libCtx}
+
+請根據客戶表與業務特色歸納出【3-5 條】最清楚的 TA 主線。對每條 TA 計算兩個獨立指標：
+
+【1. 客戶匹配度 fitPercent (0-100)】
+基於客戶表既有成功案例：
+- 客戶表中越多類似 TA 的案例 → 越高分（已驗證的成功經驗最重要）
+- 業務特色能解決此 TA 痛點 → 加分
+- 完全陌生但有潛力 → 給 10-30% 基礎分
+
+【2. 團隊就緒度 teamReadiness (0-100)】
+基於分會現有成員與 5-table 知識庫，判斷是否已涵蓋此 TA 所需的關鍵支援專業：
+- 思考為這條 TA 服務通常需要的 5-8 個關鍵專業別
+- 對照「分會現有成員名單」與「5-table 知識庫」
+- 越多關鍵專業已有成員 → 越高分；具體列出已覆蓋的成員姓名
+- 完全沒覆蓋 → 給 10-30% 基礎分
+
+輸出 JSON：
+{
+  "name":"姓名","industry":"產業別","coreStrength":"競爭優勢20字內",
+  "tas":[{
+    "name":"TA名稱6-10字","desc":"輪廓25字內","pain":"痛點25字內",
+    "value":"核心價值20字內","access":"容易/中等/困難","revenue":"客單金額","teamGoal":"團隊目標10字內",
+    "fitPercent":0-100,
+    "fitReason":"客戶匹配說明30字內，指出客戶表中哪些案例支持",
+    "teamReadiness":0-100,
+    "teamReadinessReason":"團隊就緒說明30字內，列出已覆蓋的角色與缺口",
+    "teamMatchedMembers":["分會內已有的關鍵成員姓名陣列"]
+  }]
+}
+
+規則：3-5 條 TA、每條獨特、TA 名稱具體、痛點有畫面、依優先順序排序、全部繁體中文`;
+
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:2200,messages:[{role:'user',content:prompt}]})});
+    clearInterval(t);
+    const data=await res.json();
+    const parsed=safeJSON(data.content.map(i=>i.text||'').join(''));
+    if(!parsed.tas||parsed.tas.length===0)throw new Error('未能歸納出 TA');
+    // 防 AI 漏填：確保每條 TA 都有 fitPercent 與 teamReadiness，並夾入 0-100
+    parsed.tas.forEach(ta=>{
+      if(typeof ta.fitPercent!=='number')ta.fitPercent=50;
+      ta.fitPercent=Math.max(0,Math.min(100,Math.round(ta.fitPercent)));
+      if(typeof ta.teamReadiness!=='number')ta.teamReadiness=50;
+      ta.teamReadiness=Math.max(0,Math.min(100,Math.round(ta.teamReadiness)));
+    });
+    S.taResult=parsed;
+    renderStep2(parsed);
+  }catch(e){
+    clearInterval(t);
+    document.getElementById('p2Content').innerHTML=`<div class="err">分析時發生錯誤：${escapeHtml(e.message)}<br><button class="btn btn-outline btn-sm" style="margin-top:.5rem" onclick="runStep1()">重試</button></div>`;
+  }
+}
+
+function renderStep2(d){
+  const acClass=a=>a==='容易'?'easy':a==='困難'?'hard':'mid';
+  let html=`<div class="masthead"><div class="mh-sub">${escapeHtml(d.industry)}</div><div class="mh-name">${escapeHtml(d.name)}</div></div>`;
+  html+=`<div style="background:var(--cream);border:1px solid var(--border);border-radius:var(--r);padding:.8rem 1.1rem;margin-bottom:1rem;font-size:12px;color:var(--sub);">核心優勢：<span style="color:var(--ink);font-weight:400;">${escapeHtml(d.coreStrength)}</span></div>`;
+  html+=`<div class="guidance">系統為你歸納出 <strong>${d.tas.length} 條</strong>可能的 TA 主線。請<strong>勾選</strong>目前最想優先深耕的 TA（可複選）。也可在下方<strong>加入你自己認知的 TA</strong>，系統會分析其與客戶表的匹配度。</div>`;
+  d.tas.forEach((ta,i)=>{
+    const isUserAdded=ta._isUserAdded;
+    const fp=typeof ta.fitPercent==='number'?ta.fitPercent:null;
+    const tr=typeof ta.teamReadiness==='number'?ta.teamReadiness:null;
+    const fpLevel=fp===null?'mid':(fp>=70?'high':fp>=40?'mid':'low');
+    const trLevel=tr===null?'mid':(tr>=70?'high':tr>=40?'mid':'low');
+    html+=`<div class="ta-profile ta-selectable ${isUserAdded?'user-added':''}" data-idx="${i}" onclick="toggleTA(${i})">
+      <div class="ta-check-box"></div>
+      <div class="tp-head">TA ${i+1}${isUserAdded?' · <span style="color:var(--gold);font-style:italic;">你加入的</span>':''}</div>
+      <div class="tp-name">${escapeHtml(ta.name)}</div>
+      ${(fp!==null||tr!==null)?`<div class="fit-bars">
+        ${fp!==null?`<div class="fit-bar-item">
+          <div class="fit-bar-head"><span class="fit-bar-name">📊 客戶匹配度</span><span class="fit-bar-value fit-${fpLevel}">${fp}%</span></div>
+          <div class="fit-bar"><div class="fit-fill fit-${fpLevel}" style="width:${fp}%"></div></div>
+        </div>`:''}
+        ${tr!==null?`<div class="fit-bar-item">
+          <div class="fit-bar-head"><span class="fit-bar-name">👥 團隊就緒度</span><span class="fit-bar-value fit-${trLevel}">${tr}%</span></div>
+          <div class="fit-bar"><div class="fit-fill fit-${trLevel}" style="width:${tr}%"></div></div>
+        </div>`:''}
+        ${ta.fitReason?`<div class="fit-detail"><strong>客戶匹配：</strong>${escapeHtml(ta.fitReason)}</div>`:''}
+        ${ta.teamReadinessReason?`<div class="fit-detail"><strong>團隊就緒：</strong>${escapeHtml(ta.teamReadinessReason)}</div>`:''}
+        ${(ta.teamMatchedMembers&&ta.teamMatchedMembers.length>0)?`<div class="fit-detail" style="color:var(--sage);"><strong>已有夥伴：</strong>${ta.teamMatchedMembers.map(escapeHtml).join('、')}</div>`:''}
+        ${ta.fitBreakdown?`<div class="fit-detail" style="color:var(--sub);">${escapeHtml(ta.fitBreakdown)}</div>`:''}
+      </div>`:''}
+      <div class="tp-body">
+        <div style="margin-bottom:.35rem;">${escapeHtml(ta.desc)}</div>
+        <div style="margin-bottom:.35rem;color:var(--rust-l);">痛點：${escapeHtml(ta.pain)}</div>
+        <div style="color:var(--sage);">你能帶給他們：${escapeHtml(ta.value)}</div>
+        <div style="margin-top:.35rem;color:var(--sub);">${escapeHtml(ta.revenue)}</div>
+        <div class="ta-goal-line">入選後團隊目標：${escapeHtml(ta.teamGoal||'')}</div>
+      </div>
+      <div class="tp-tags"><span class="tptag ${acClass(ta.access)}">接觸${escapeHtml(ta.access)}</span></div>
+    </div>`;
+  });
+  // 使用者自行加入 TA 的輸入區
+  html+=`<div class="user-ta-section">
+    <div class="user-ta-head">
+      <div class="user-ta-title">加入你自己的 TA</div>
+      <div class="user-ta-sub">系統會根據你的客戶表分析匹配度（0-100%），再協助規劃</div>
+    </div>
+    <div class="user-ta-input-row">
+      <input type="text" id="userTAInput" placeholder="例：剛結婚的新婚夫妻、想要轉職的中階主管..." onkeypress="if(event.key==='Enter')addUserTA()">
+      <button class="btn btn-gold btn-sm" id="userTAAddBtn" onclick="addUserTA()">分析並加入</button>
+    </div>
+    <div id="userTAStatus" style="font-size:11px;color:var(--sub);margin-top:.5rem;line-height:1.6;"></div>
+  </div>`;
+  html+=`<div class="ta-confirm-bar">
+    <div class="ta-count-display"><span class="ta-count-num" id="taSelectCount">${S.selectedTAs.length}</span><span style="font-size:11px;color:var(--sub);">/ ${d.tas.length} 條 TA 已選</span></div>
+    <button id="taNextBtn" class="btn btn-dark" ${S.selectedTAs.length===0?'disabled':''} onclick="initStep3()">下一步：組建團隊 →</button>
+  </div>`;
+  document.getElementById('p2Content').innerHTML=html;
+  // 還原既選狀態（user 加入新 TA 後重新渲染時保留勾選）
+  S.selectedTAs.forEach(i=>{
+    const card=document.querySelector(`.ta-selectable[data-idx="${i}"]`);
+    if(card)card.classList.add('selected');
+  });
+}
+
+function toggleTA(idx){
+  const card=document.querySelector(`.ta-selectable[data-idx="${idx}"]`);
+  if(!card)return;
+  const i=S.selectedTAs.indexOf(idx);
+  if(i>=0){S.selectedTAs.splice(i,1);card.classList.remove('selected');}
+  else{S.selectedTAs.push(idx);card.classList.add('selected');}
+  S.selectedTAs.sort((a,b)=>a-b);
+  S.recruitResult=null;
+  document.getElementById('taSelectCount').textContent=S.selectedTAs.length;
+  document.getElementById('taNextBtn').disabled=S.selectedTAs.length===0;
+}
+
+// 使用者自行加入 TA：分析客戶匹配度 + 團隊就緒度，再加入候選清單
+async function addUserTA(){
+  const input=document.getElementById('userTAInput');
+  const btn=document.getElementById('userTAAddBtn');
+  const status=document.getElementById('userTAStatus');
+  const userInput=(input?.value||'').trim();
+  if(!userInput){
+    status.innerHTML=`<span style="color:var(--rust-l);">請先輸入 TA 描述，例如「剛買房的新婚夫妻」</span>`;
+    return;
+  }
+  if(!S.taResult||!S.taResult.tas){alert('TA 資料尚未載入');return;}
+  btn.disabled=true;btn.textContent='分析中...';
+  status.innerHTML=`<span style="color:var(--gold);">🤖 AI 正在分析「${escapeHtml(userInput)}」與你客戶表 + 分會成員的雙重匹配度，約 5-15 秒...</span>`;
+
+  // 載入分會知識庫
+  let library=[];
+  try{library=await loadChapterLibrary();}catch(e){library=[];}
+  const others=library.filter(m=>m.name!==S.name);
+  let libCtx='';
+  if(others.length>0){
+    libCtx=`\n\n【分會成員 5-table 知識庫】（${others.length} 位）：\n`+
+      others.map(m=>{
+        const ind=m.industry?`（${m.industry}）`:'';
+        const u=(m.unique||'').replace(/\s+/g,' ').slice(0,80);
+        return `▸ ${m.name}${ind}　${u||''}`;
+      }).join('\n');
+  }
+
+  const prompt=`你是 BNI 人脈引薦策略顧問。
+
+夥伴：${S.name}（${S.industry}）
+業務特色：${S.unique}
+個人背景：${S.bg}
+客戶表：
+${S.clients}
+
+分會現有成員名單：${S.members||'（未填）'}${libCtx}
+
+使用者自行提出想要深耕的目標客群：「${userInput}」
+
+請完成這個 TA 的完整輪廓，並計算兩個獨立指標：
+
+【1. 客戶匹配度 fitPercent (0-100)】
+基於客戶表既有成功案例：
+- 客戶表中越多類似 TA 的客戶 → 越高分（已驗證的成功經驗最重要）
+- 業務特色能解決此 TA 痛點 → 加分
+- 完全陌生但有潛力 → 10-30% 基礎分
+
+【2. 團隊就緒度 teamReadiness (0-100)】
+基於分會現有成員與 5-table 知識庫：
+- 思考為這條 TA 服務通常需要的 5-8 個關鍵專業別
+- 對照分會現有成員名單與 5-table 知識庫
+- 越多關鍵專業已有成員 → 越高分；具體列出已覆蓋的成員姓名
+- 完全沒覆蓋 → 10-30% 基礎分
+
+只輸出 JSON：
+{
+  "name":"TA 名稱 6-10 字","desc":"輪廓25字內","pain":"痛點25字內",
+  "value":"核心價值20字內","access":"容易/中等/困難","revenue":"客單金額","teamGoal":"團隊目標10字內",
+  "fitPercent":0-100,
+  "fitBreakdown":"客戶表既有經驗N% / 業務契合度N% / 預算與接觸度N%",
+  "fitReason":"客戶匹配說明30字內",
+  "teamReadiness":0-100,
+  "teamReadinessReason":"團隊就緒說明30字內，列出已覆蓋的角色與缺口",
+  "teamMatchedMembers":["分會內已有的關鍵成員姓名陣列"]
+}
+
+全部繁體中文。`;
+
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1500,messages:[{role:'user',content:prompt}]})});
+    const data=await res.json();
+    if(data.error)throw new Error(data.error.message||'API 錯誤');
+    const parsed=safeJSON(data.content.map(i=>i.text||'').join(''));
+    if(!parsed.name)throw new Error('AI 回傳格式異常');
+    parsed._isUserAdded=true;
+    if(typeof parsed.fitPercent!=='number')parsed.fitPercent=50;
+    parsed.fitPercent=Math.max(0,Math.min(100,Math.round(parsed.fitPercent)));
+    if(typeof parsed.teamReadiness!=='number')parsed.teamReadiness=50;
+    parsed.teamReadiness=Math.max(0,Math.min(100,Math.round(parsed.teamReadiness)));
+    S.taResult.tas.push(parsed);
+    input.value='';
+    renderStep2(S.taResult);
+    setTimeout(()=>{
+      const newCard=document.querySelector(`.ta-selectable[data-idx="${S.taResult.tas.length-1}"]`);
+      if(newCard)newCard.scrollIntoView({behavior:'smooth',block:'center'});
+    },120);
+  }catch(e){
+    if(status)status.innerHTML=`<span style="color:var(--rust-l);">分析失敗：${escapeHtml(e.message)}　請重試或調整描述</span>`;
+    if(btn){btn.disabled=false;btn.textContent='分析並加入';}
+  }
+}
+
+// ═══════════ STEP 3 ═══════════
+function initStep3(){
+  if(!S.taResult)return;
+  if(!S.selectedTAs||S.selectedTAs.length===0){alert('請至少勾選 1 條 TA');return;}
+  unlock(3);goStep(3);
+  if(!S.selectedTAs.includes(p3ActiveTA))p3ActiveTA=S.selectedTAs[0];
+  buildP3Tabs();
+  runStep3(p3ActiveTA);
+}
+
+function buildP3Tabs(){
+  const tabs=document.getElementById('p3Tabs');
+  tabs.innerHTML='';
+  S.selectedTAs.forEach((idx)=>{
+    const ta=S.taResult.tas[idx];
+    const b=document.createElement('button');
+    b.className='ta-tab'+(idx===p3ActiveTA?' on':'');
+    b.textContent='TA '+(idx+1)+'　'+ta.name;
+    b.onclick=()=>{
+      p3ActiveTA=idx;
+      tabs.querySelectorAll('.ta-tab').forEach(x=>x.classList.remove('on'));
+      b.classList.add('on');
+      runStep3(idx);
+    };
+    tabs.appendChild(b);
+  });
+}
+
+async function runStep3(taIdx){
+  if(S.teamResults[taIdx]){renderStep3(S.teamResults[taIdx],taIdx);return;}
+  const ta=S.taResult.tas[taIdx];
+  document.getElementById('p3Content').innerHTML=loadHTML('正在為「'+ta.name+'」組建團隊...');
+  const t=startMsgCycle();
+
+  const library=await loadChapterLibrary();
+  const others=library.filter(m=>m.name!==S.name);
+  let libCtx='';
+  if(others.length>0){
+    const lstep=document.getElementById('lstep');
+    if(lstep)lstep.textContent=`已載入 ${others.length} 位分會成員的 5-table 資料`;
+    libCtx=`\n\n【分會成員 5-table 資料庫】（${others.length} 位）：\n`+
+      others.map(m=>{
+        const ind=m.industry?`（${m.industry}）`:'';
+        const u=(m.unique||'').replace(/\s+/g,' ').slice(0,100);
+        const cl=(m.clients||'').replace(/\n/g,'；').slice(0,140);
+        return `▸ ${m.name}${ind}\n  業務特色：${u||'未填'}\n  主要客戶：${cl||'未填'}`;
+      }).join('\n')+
+      `\n\n重要：bniPartners 部分優先從上述資料庫中找真正能與這條 TA 引薦的成員。`;
+  }
+
+  const prompt=`你是BNI人脈引薦策略顧問。
+
+${LINKEDIN_104_GUIDE}
+
+夥伴：${S.name}（${S.industry}）
+業務特色：${S.unique}
+個人背景：${S.bg}
+客戶表：${S.clients}
+分會成員名單：${S.members||'（未填）'}${libCtx}
+
+目標TA：${ta.name}　${ta.desc}
+痛點：${ta.pain}
+${S.name}能帶來的價值：${ta.value}
+
+請設計三個協力團隊（對應 SWOT 不同面向）：
+【學習團隊 learn】→ 補強 TA 的劣勢 W：研發、知識培育、受顧問
+【營運團隊 ops】→ 因應風險 T：行政、管理、穩健、韌性
+【營銷團隊 mkt】→ 獲得機會 O：業務、通路、代銷、發展
+
+輸出 JSON：
+{
+  "taName":"TA名稱","teamGoal":"20字內",
+  "learn":{"goal":"15字內","members":[{"name":"專業別（必須是 LinkedIn/104 標準職類）","ref":"如何補強TA弱項20字內"}]},
+  "ops":{"goal":"15字內","members":[{"name":"專業別（必須是 LinkedIn/104 標準職類）","ref":"如何協助因應風險20字內"}]},
+  "mkt":{"goal":"15字內","members":[{"name":"專業別（必須是 LinkedIn/104 標準職類）","ref":"如何打開市場20字內"}]},
+  "bniPartners":[{"name":"姓名與職稱","collab":"合作方式20字內"}],
+  "keyInsight":"策略洞察35字內"
+}
+
+規則：
+- learn/ops/mkt 各 5-7 個會外專業別，每個專業別的 name 都必須符合上述 LinkedIn/104 命名嚴格規則
+- 三隊嚴格符合 SWOT 對應
+- bniPartners 列 3-6 位現有成員（優先從分會成員資料庫挑選）
+- 全部繁體中文`;
+
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:2000,messages:[{role:'user',content:prompt}]})});
+    clearInterval(t);
+    const data=await res.json();
+    const parsed=safeJSON(data.content.map(i=>i.text||'').join(''));
+    parsed._libraryCount=others.length;
+    S.teamResults[taIdx]=parsed;
+    S.teamSelections[taIdx]={
+      learn:(parsed.learn?.members||[]).map(()=>true),
+      ops:(parsed.ops?.members||[]).map(()=>true),
+      mkt:(parsed.mkt?.members||[]).map(()=>true),
+      bni:(parsed.bniPartners||[]).map(()=>true)
+    };
+    renderStep3(parsed,taIdx);
+  }catch(e){
+    clearInterval(t);
+    document.getElementById('p3Content').innerHTML=`<div class="err">分析時發生錯誤：${escapeHtml(e.message)}<br><button class="btn btn-outline btn-sm" style="margin-top:.5rem" onclick="runStep3(${taIdx})">重試</button></div>`;
+  }
+}
+
+function getFilteredTeamData(d,taIdx){
+  const sel=S.teamSelections[taIdx]||{};
+  const learnMembers=d.learn?.members||d.grow?.members||[];
+  const opsMembers=d.ops?.members||[];
+  const mktMembers=d.mkt?.members||[];
+  const bniMembers=d.bniPartners||[];
+  return {
+    ...d,
+    learn:{...d.learn,members:learnMembers.filter((_,i)=>sel.learn?sel.learn[i]:true)},
+    ops:{...d.ops,members:opsMembers.filter((_,i)=>sel.ops?sel.ops[i]:true)},
+    mkt:{...d.mkt,members:mktMembers.filter((_,i)=>sel.mkt?sel.mkt[i]:true)},
+    bniPartners:bniMembers.filter((_,i)=>sel.bni?sel.bni[i]:true)
+  };
+}
+
+function renderStep3(d,taIdx){
+  const libBadge=d._libraryCount>0?`<span style="font-size:10px;color:var(--gold);background:var(--gold-pale);padding:3px 9px;border-radius:20px;letter-spacing:.04em;">已參考知識庫 ${d._libraryCount} 位成員</span>`:'';
+  document.getElementById('p3Content').innerHTML=`
+    <div style="margin-bottom:.75rem;display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+      <div class="goal-tag" style="margin-bottom:0;">${escapeHtml(d.teamGoal)}</div>
+      <span style="font-size:11px;color:var(--sub);">${escapeHtml(S.name)}　${escapeHtml(S.industry)}</span>
+      ${libBadge}
+      <div style="margin-left:auto;display:flex;gap:8px;">
+        <button class="btn btn-outline btn-sm" onclick="downloadNetMap()">下載圖片</button>
+      </div>
+    </div>
+    <div style="display:flex;gap:.45rem;margin-bottom:1rem;font-size:11px;flex-wrap:wrap;align-items:center;">
+      <span style="color:var(--sub);letter-spacing:.04em;">三隊分工：</span>
+      <span style="background:var(--slate-pale);color:var(--slate);padding:3px 11px;border-radius:20px;">學習　W · 補強劣勢</span>
+      <span style="background:var(--gold-pale);color:var(--gold);padding:3px 11px;border-radius:20px;">營運　T · 因應風險</span>
+      <span style="background:var(--rust-pale);color:var(--rust);padding:3px 11px;border-radius:20px;">營銷　O · 獲取機會</span>
+    </div>
+    <div style="overflow-x:auto;margin-bottom:1rem;">
+      <canvas id="netMap" style="border-radius:8px;box-shadow:0 4px 24px rgba(14,12,10,.1);display:block;margin:0 auto;max-width:100%;"></canvas>
+    </div>
+    ${renderTeamEditor(d,taIdx)}
+    <div class="insight" style="margin-top:1rem;">${escapeHtml(d.keyInsight)}</div>
+    <div class="btn-row">
+      <button class="btn btn-dark" onclick="initStep4()">下一步：查看招募清單 →</button>
+    </div>`;
+  setTimeout(()=>drawNetMap(getFilteredTeamData(d,taIdx)),80);
+}
+
+function renderTeamEditor(d,taIdx){
+  const sel=S.teamSelections[taIdx];
+  const teams=[
+    {key:'learn',label:'學習團隊',sub:'W · 補強劣勢',swot:'W',members:d.learn?.members||d.grow?.members||[],field:'ref'},
+    {key:'ops',label:'營運團隊',sub:'T · 因應風險',swot:'T',members:d.ops?.members||[],field:'ref'},
+    {key:'mkt',label:'營銷團隊',sub:'O · 獲取機會',swot:'O',members:d.mkt?.members||[],field:'ref'},
+    {key:'bni',label:'大千合作夥伴',sub:'已有夥伴',swot:'S',members:d.bniPartners||[],field:'collab'}
+  ];
+  let html=`<div class="team-edit-section">
+    <div class="team-edit-h">確認團隊組成</div>
+    <div class="team-edit-desc">AI 預設全部勾選。<strong>點擊任一項可取消勾選</strong>。最終的招募清單只會包含你保留勾選的項目，視覺化圖也會即時更新。<br><span style="color:var(--gold);">所有專業別皆採用 LinkedIn / 104 人力銀行的標準職類名稱。</span></div>`;
+  teams.forEach(team=>{
+    const checks=sel[team.key]||[];
+    const checked=checks.filter(b=>b).length;
+    const total=team.members.length;
+    if(total===0)return;
+    html+=`<div class="team-edit-group">
+      <div class="team-edit-group-h ${team.key}">
+        <span class="team-edit-name"><span class="swot-letter">${team.swot}</span>${team.label} · ${team.sub}</span>
+        <span class="team-edit-count" id="cnt_${taIdx}_${team.key}">${checked} / ${total} 已選</span>
+      </div>
+      <div class="team-edit-list">`;
+    team.members.forEach((m,i)=>{
+      const isChecked=checks[i];
+      html+=`<div class="team-edit-item ${isChecked?'checked':'unchecked'}" data-team="${team.key}" data-mi="${i}" onclick="toggleTeamMember(${taIdx},'${team.key}',${i})">
+        <div class="team-edit-cb"></div>
+        <div class="team-edit-info">
+          <div class="team-edit-item-name">${escapeHtml(m.name)}</div>
+          <div class="team-edit-item-ref">${escapeHtml(m[team.field]||'')}</div>
+        </div>
+      </div>`;
+    });
+    html+=`</div></div>`;
+  });
+  html+=`</div>`;
+  return html;
+}
+
+function toggleTeamMember(taIdx,team,idx){
+  if(!S.teamSelections[taIdx]||!S.teamSelections[taIdx][team])return;
+  S.teamSelections[taIdx][team][idx]=!S.teamSelections[taIdx][team][idx];
+  S.recruitResult=null;
+  S.chainResultV1=null;S.chainResultV2=null;
+  const item=document.querySelector(`.team-edit-item[data-team="${team}"][data-mi="${idx}"]`);
+  if(item){item.classList.toggle('checked');item.classList.toggle('unchecked');}
+  const cnt=document.getElementById(`cnt_${taIdx}_${team}`);
+  if(cnt){const checks=S.teamSelections[taIdx][team];cnt.textContent=`${checks.filter(b=>b).length} / ${checks.length} 已選`;}
+  const d=S.teamResults[taIdx];
+  if(d)drawNetMap(getFilteredTeamData(d,taIdx));
+}
+
+function drawNetMap(d){
+  const canvas=document.getElementById('netMap');
+  if(!canvas)return;
+  const DPR=Math.min(window.devicePixelRatio||1,2);
+  const W=1080,H=720;
+  canvas.width=W*DPR;canvas.height=H*DPR;
+  canvas.style.width=W+'px';canvas.style.height=H+'px';
+  const ctx=canvas.getContext('2d');
+  ctx.scale(DPR,DPR);
+  const C={bg:'#F5F1EA',ink:'#0E0C0A',paper:'#FDFAF4',gold:'#8B6E35',goldPale:'#F7EDD8',goldMid:'#B8945A',sage:'#2E4A38',sagePale:'#E2EDE5',sageMid:'#4A7059',rust:'#6E2A1A',rustPale:'#F2E4DF',rustMid:'#9B4030',slate:'#253352',slatePale:'#E1E6F0',slateMid:'#3D5280',border:'#CEC7B8',sub:'#6E6860'};
+  ctx.fillStyle=C.bg;ctx.fillRect(0,0,W,H);
+  ctx.strokeStyle='rgba(180,168,148,.12)';ctx.lineWidth=1;
+  for(let x=0;x<W;x+=36){line(ctx,x,0,x,H);}
+  for(let y=0;y<H;y+=36){line(ctx,0,y,W,y);}
+  ctx.fillStyle=C.ink;ctx.font=`300 13px 'DM Sans',sans-serif`;ctx.textAlign='center';ctx.letterSpacing='0.06em';
+  fillText(ctx,'業務人脈圈－服務共同客戶的專業別',W/2,22,C.sub,'300 12px');
+  const cx=W/2,cy=H/2+10;
+  const opsExt=d.ops.members||[];
+  const learnExt=(d.learn||d.grow||{}).members||[];
+  const mktExt=d.mkt.members||[];
+  const bniUniq=d.bniPartners||[];
+  const topY=52,topX=cx-160,topW=320;
+  drawZoneHeader(ctx,'營運　T · 因應風險',cx,topY+10,C.goldMid);
+  const opsCards=drawCardGrid(ctx,opsExt,topX,topY+28,topW,C.gold,C.goldPale,C.ink);
+  const leftX=18,leftW=190;
+  const leftMidY=cy-30;
+  drawVertLabel(ctx,'學習　W · 補強劣勢',leftX+10,cy,C.slateMid);
+  drawCardStack(ctx,learnExt,leftX+32,leftMidY-learnExt.length*22,leftW,C.slate,C.slatePale,C.ink);
+  const rightX=W-210,rightW=195;
+  drawZoneLabel(ctx,'大千夥伴資源',rightX+rightW/2,cy-bniUniq.length*13-20,C.goldMid);
+  const bniItemH=44;
+  const bniTotalH=bniUniq.length*bniItemH;
+  const bniStartY=cy-bniTotalH/2;
+  drawBNIStack(ctx,bniUniq,rightX,bniStartY,rightW,C.sage,C.sagePale,C.ink);
+  const botY=H-180,botW=360,botX=cx-botW/2;
+  drawZoneHeader(ctx,'營銷　O · 獲取機會',cx,botY-14,C.rustMid);
+  drawCardWrap(ctx,mktExt,botX,botY,botW,C.rust,C.rustPale,C.ink);
+  const erx=108,ery=68;
+  const grd=ctx.createRadialGradient(cx,cy,0,cx,cy,erx*1.5);
+  grd.addColorStop(0,'rgba(139,110,53,.22)');
+  grd.addColorStop(1,'rgba(139,110,53,0)');
+  ctx.fillStyle=grd;
+  ctx.beginPath();ctx.ellipse(cx,cy,erx*1.6,ery*1.8,0,0,Math.PI*2);ctx.fill();
+  ctx.shadowColor='rgba(14,12,10,.18)';ctx.shadowBlur=20;ctx.shadowOffsetY=5;
+  ctx.fillStyle=C.ink;
+  ctx.beginPath();ctx.ellipse(cx,cy,erx,ery,0,0,Math.PI*2);ctx.fill();
+  ctx.shadowBlur=0;ctx.shadowColor='transparent';
+  ctx.strokeStyle=C.goldMid;ctx.lineWidth=1.5;
+  ctx.beginPath();ctx.ellipse(cx,cy,erx,ery,0,0,Math.PI*2);ctx.stroke();
+  // 智慧 TA 名稱呈現（A+D 混合）：先在括號處拆主標 / 副標，主標太長再自動縮放與換行
+  const _taParenM=d.taName.match(/^(.+?)[（(]([^）)]*)[）)]\s*$/);
+  let mainTxt=d.taName,subTxt='';
+  if(_taParenM){mainTxt=_taParenM[1].trim();subTxt=_taParenM[2].trim();}
+  const _maxW=erx*1.55; // 橢圓內安全文字寬度（保守值，避開橢圓邊緣曲率）
+  const _fitFont=(text,maxS,minS)=>{
+    for(let s=maxS;s>=minS;s--){
+      ctx.font=`400 ${s}px 'Cormorant Garamond',Georgia,serif`;
+      if(ctx.measureText(text).width<=_maxW)return s;
+    }
+    return minS;
+  };
+  ctx.fillStyle=C.paper;ctx.textAlign='center';
+  if(subTxt){
+    // 有副標：主標用 Cormorant Garamond，副標用 sans-serif 小字
+    const mainSize=_fitFont(mainTxt,22,14);
+    ctx.font=`400 ${mainSize}px 'Cormorant Garamond',Georgia,serif`;
+    if(ctx.measureText(mainTxt).width>_maxW){
+      // 主標仍超寬 → 換行
+      const mLines=wrapTextPx(ctx,mainTxt,_maxW,ctx.font);
+      const lh=mainSize*1.1;
+      const yStart=cy-(mLines.length*lh)/2-2;
+      mLines.forEach((l,i)=>ctx.fillText(l,cx,yStart+(i+1)*lh-3));
+      const subSize=Math.max(11,mainSize-7);
+      ctx.font=`300 ${subSize}px sans-serif`;
+      ctx.fillStyle='rgba(253,250,244,.72)';
+      const sLines=wrapTextPx(ctx,subTxt,_maxW,ctx.font);
+      const sStart=yStart+mLines.length*lh+4;
+      sLines.forEach((l,i)=>ctx.fillText(l,cx,sStart+(i+1)*subSize*1.2-subSize*0.3));
+    }else{
+      // 主標單行 + 副標於下方
+      ctx.fillText(mainTxt,cx,cy-3);
+      const subSize=Math.max(11,mainSize-7);
+      ctx.font=`300 ${subSize}px sans-serif`;
+      ctx.fillStyle='rgba(253,250,244,.72)';
+      const sLines=wrapTextPx(ctx,subTxt,_maxW,ctx.font);
+      sLines.forEach((l,i)=>ctx.fillText(l,cx,cy+14+i*subSize*1.25));
+    }
+  }else{
+    // 無副標：純自動縮放，必要時換行
+    const mainSize=_fitFont(mainTxt,22,13);
+    ctx.font=`400 ${mainSize}px 'Cormorant Garamond',Georgia,serif`;
+    if(ctx.measureText(mainTxt).width>_maxW){
+      const lines=wrapTextPx(ctx,mainTxt,_maxW,ctx.font);
+      const lh=mainSize*1.15;
+      const yStart=cy-((lines.length-1)*lh)/2+mainSize*0.32;
+      lines.forEach((l,i)=>ctx.fillText(l,cx,yStart+i*lh));
+    }else{
+      ctx.fillText(mainTxt,cx,cy+mainSize*0.32);
+    }
+  }
+  const goalLines=wrapTextPx(ctx,d.teamGoal,145,`italic 13px 'Cormorant Garamond',serif`);
+  const glW=175,glH=goalLines.length*17+38;
+  roundRect(ctx,20,28,glW,glH,12,C.ink);
+  ctx.strokeStyle=C.goldMid;ctx.lineWidth=1;
+  ctx.beginPath();roundRectPath(ctx,20,28,glW,glH,12);ctx.stroke();
+  ctx.fillStyle=C.goldMid;ctx.font=`300 9px 'DM Sans',sans-serif`;ctx.letterSpacing='.12em';ctx.textAlign='left';
+  ctx.fillText('TEAM GOAL',34,44);
+  ctx.fillStyle=C.paper;ctx.font=`italic 13px 'Cormorant Garamond',serif`;ctx.letterSpacing='0';
+  goalLines.forEach((l,i)=>ctx.fillText(l,34,58+i*17));
+  const badge=`${S.name}　${S.industry}`;
+  ctx.font=`300 12px 'DM Sans',sans-serif`;ctx.letterSpacing='0';
+  const bw=ctx.measureText(badge).width+26;
+  roundRect(ctx,W-bw-22,30,bw,30,15,'rgba(139,110,53,.15)');
+  ctx.strokeStyle='rgba(139,110,53,.5)';ctx.lineWidth=1;
+  ctx.beginPath();roundRectPath(ctx,W-bw-22,30,bw,30,15);ctx.stroke();
+  ctx.fillStyle=C.goldMid;ctx.textAlign='left';
+  ctx.fillText(badge,W-bw-10,50);
+  const arrowColor='rgba(139,110,53,.5)';
+  drawArrow(ctx,cx,cy-ery,cx,opsCards.bottom+4,arrowColor);
+  drawArrow(ctx,cx,cy+ery,cx,botY-4,arrowColor);
+  drawArrow(ctx,cx-erx,cy,leftX+32+leftW,cy,arrowColor);
+  drawArrow(ctx,cx+erx,cy,rightX-4,cy,arrowColor);
+}
+
+function line(ctx,x1,y1,x2,y2){ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();}
+function fillText(ctx,text,x,y,color,font){if(color)ctx.fillStyle=color;if(font)ctx.font=font;ctx.fillText(text,x,y);}
+function wrapTextPx(ctx,text,maxW,font){
+  ctx.font=font;
+  const words=text.split('');
+  const lines=[];let cur='';
+  for(const ch of words){
+    const test=cur+ch;
+    if(ctx.measureText(test).width>maxW&&cur){lines.push(cur);cur=ch;}
+    else cur=test;
+  }
+  if(cur)lines.push(cur);
+  return lines;
+}
+function roundRect(ctx,x,y,w,h,r,fill){roundRectPath(ctx,x,y,w,h,r);if(fill){ctx.fillStyle=fill;ctx.fill();}}
+function roundRectPath(ctx,x,y,w,h,r){
+  if(typeof r==='number')r=[r,r,r,r];
+  const[tl,tr,br,bl]=Array.isArray(r)?r:[r,r,r,r];
+  ctx.beginPath();
+  ctx.moveTo(x+tl,y);ctx.lineTo(x+w-tr,y);ctx.arcTo(x+w,y,x+w,y+tr,tr);
+  ctx.lineTo(x+w,y+h-br);ctx.arcTo(x+w,y+h,x+w-br,y+h,br);
+  ctx.lineTo(x+bl,y+h);ctx.arcTo(x,y+h,x,y+h-bl,bl);
+  ctx.lineTo(x,y+tl);ctx.arcTo(x,y,x+tl,y,tl);
+  ctx.closePath();
+}
+function drawZoneHeader(ctx,label,cx,y,color){ctx.fillStyle=color;ctx.font=`400 11px 'DM Sans',sans-serif`;ctx.letterSpacing='.06em';ctx.textAlign='center';ctx.fillText(label,cx,y);}
+function drawZoneLabel(ctx,label,cx,y,color){ctx.fillStyle=color;ctx.font=`500 12px 'DM Sans',sans-serif`;ctx.letterSpacing='.04em';ctx.textAlign='center';ctx.fillText(label,cx,y);}
+function drawVertLabel(ctx,label,x,cy,color){ctx.save();ctx.translate(x,cy);ctx.rotate(-Math.PI/2);ctx.fillStyle=color;ctx.font=`300 10px 'DM Sans',sans-serif`;ctx.letterSpacing='.08em';ctx.textAlign='center';ctx.fillText(label,0,0);ctx.restore();}
+function drawCardGrid(ctx,items,x,y,totalW,color,pale,ink){
+  const cols=2,cw=(totalW-8)/cols,ch=22,gap=4;
+  let maxBot=y;
+  items.forEach((m,i)=>{
+    const col=i%cols,row=Math.floor(i/cols);
+    const cx2=x+col*(cw+gap),cy2=y+row*(ch+gap);
+    roundRect(ctx,cx2,cy2,cw,ch,4,pale);
+    ctx.strokeStyle=color;ctx.lineWidth=.8;
+    ctx.beginPath();roundRectPath(ctx,cx2,cy2,cw,ch,4);ctx.stroke();
+    ctx.fillStyle=ink;ctx.font=`300 10.5px 'DM Sans',sans-serif`;ctx.letterSpacing='0';ctx.textAlign='left';
+    ctx.fillText(m.name.length>14?m.name.slice(0,13)+'…':m.name,cx2+8,cy2+15);
+    maxBot=Math.max(maxBot,cy2+ch);
+  });
+  return{bottom:maxBot};
+}
+function drawCardStack(ctx,items,x,y,w,color,pale,ink){
+  const ch=22,gap=4;
+  items.forEach((m,i)=>{
+    const cy2=y+i*(ch+gap);
+    roundRect(ctx,x,cy2,w,ch,4,pale);
+    ctx.strokeStyle=color;ctx.lineWidth=.8;
+    ctx.beginPath();roundRectPath(ctx,x,cy2,w,ch,4);ctx.stroke();
+    ctx.fillStyle=color;ctx.font=`300 9px 'DM Sans',sans-serif`;ctx.letterSpacing='0';ctx.textAlign='left';
+    ctx.fillText('·',x+7,cy2+15);
+    ctx.fillStyle=ink;ctx.font=`300 10.5px 'DM Sans',sans-serif`;
+    ctx.fillText(m.name.length>13?m.name.slice(0,12)+'…':m.name,x+18,cy2+15);
+  });
+}
+function drawBNIStack(ctx,items,x,y,w,color,pale,ink){
+  const ch=38,gap=6;
+  items.forEach((m,i)=>{
+    const cy2=y+i*(ch+gap);
+    roundRect(ctx,x,cy2,w,ch,5,pale);
+    ctx.strokeStyle=color;ctx.lineWidth=1;
+    ctx.beginPath();roundRectPath(ctx,x,cy2,w,ch,5);ctx.stroke();
+    roundRect(ctx,x+5,cy2+6,28,15,3,color);
+    ctx.fillStyle='#fff';ctx.font=`400 8px 'DM Sans',sans-serif`;ctx.letterSpacing='0';ctx.textAlign='center';
+    ctx.fillText('大千',x+19,cy2+16);
+    ctx.fillStyle=ink;ctx.font=`400 11px 'DM Sans',sans-serif`;ctx.textAlign='left';ctx.letterSpacing='0';
+    const nm=m.name||'';
+    ctx.fillText(nm.length>12?nm.slice(0,11)+'…':nm,x+38,cy2+17);
+    ctx.fillStyle=color;ctx.font=`300 9.5px 'DM Sans',sans-serif`;
+    const cl=m.collab||'';
+    ctx.fillText(cl.length>18?cl.slice(0,17)+'…':cl,x+8,cy2+32);
+  });
+}
+function drawCardWrap(ctx,items,x,y,totalW,color,pale,ink){
+  const cols=3,cw=(totalW-8)/cols,ch=22,gap=4;
+  items.forEach((m,i)=>{
+    const col=i%cols,row=Math.floor(i/cols);
+    const cx2=x+col*(cw+gap),cy2=y+row*(ch+gap);
+    roundRect(ctx,cx2,cy2,cw,ch,4,pale);
+    ctx.strokeStyle=color;ctx.lineWidth=.8;
+    ctx.beginPath();roundRectPath(ctx,cx2,cy2,cw,ch,4);ctx.stroke();
+    ctx.fillStyle=ink;ctx.font=`300 10px 'DM Sans',sans-serif`;ctx.letterSpacing='0';ctx.textAlign='center';
+    ctx.fillText(m.name.length>8?m.name.slice(0,7)+'…':m.name,cx2+cw/2,cy2+15);
+  });
+}
+function drawArrow(ctx,x1,y1,x2,y2,color){
+  ctx.strokeStyle=color;ctx.lineWidth=1.5;ctx.setLineDash([5,4]);
+  ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
+  ctx.setLineDash([]);
+  const ang=Math.atan2(y2-y1,x2-x1),len=8;
+  ctx.fillStyle=color;ctx.beginPath();
+  ctx.moveTo(x2,y2);
+  ctx.lineTo(x2-len*Math.cos(ang-.4),y2-len*Math.sin(ang-.4));
+  ctx.lineTo(x2-len*Math.cos(ang+.4),y2-len*Math.sin(ang+.4));
+  ctx.closePath();ctx.fill();
+}
+function downloadNetMap(){
+  const canvas=document.getElementById('netMap');
+  if(!canvas){alert('找不到圖片，請先生成團隊圖');return;}
+  const filename=(S.name||'team')+'_業務人脈圈.png';
+  try{
+    if(canvas.toBlob){
+      canvas.toBlob(blob=>{
+        if(!blob){alert('產生圖片失敗，請重試');return;}
+        const url=URL.createObjectURL(blob);
+        const a=document.createElement('a');
+        a.href=url;a.download=filename;
+        document.body.appendChild(a);a.click();
+        setTimeout(()=>{URL.revokeObjectURL(url);a.remove();},250);
+      },'image/png',1.0);
+    }else{
+      const url=canvas.toDataURL('image/png',1.0);
+      const a=document.createElement('a');
+      a.href=url;a.download=filename;
+      document.body.appendChild(a);a.click();
+      setTimeout(()=>a.remove(),250);
+    }
+  }catch(e){
+    alert('下載失敗：'+e.message+'\n\n可嘗試右鍵點擊圖片 → 另存圖片');
+  }
+}
+
+// ═══════════ STEP 4 ═══════════
+async function initStep4(){
+  unlock(4);goStep(4);
+  if(S.recruitResult){renderStep4(S.recruitResult);return;}
+  document.getElementById('p4Content').innerHTML=loadHTML('整合所選 TA 與已勾選團隊的缺口...');
+  const t=startMsgCycle();
+
+  let needList=[];
+  S.selectedTAs.forEach(i=>{
+    if(!S.teamResults[i])return;
+    const d=S.teamResults[i];
+    const sel=S.teamSelections[i]||{};
+    const teamMap={ops:d.ops?.members||[],mkt:d.mkt?.members||[],learn:d.learn?.members||d.grow?.members||[]};
+    Object.keys(teamMap).forEach(k=>{
+      teamMap[k].forEach((m,idx)=>{
+        const isSel=sel[k]?sel[k][idx]:true;
+        if(isSel)needList.push({team:k,name:m.name,ref:m.ref,ta:S.taResult.tas[i]?.name||''});
+      });
+    });
+  });
+
+  if(needList.length===0){
+    clearInterval(t);
+    document.getElementById('p4Content').innerHTML=`<div class="err">沒有可整合的團隊成員。請回到第三步勾選需要的團隊成員。<br><button class="btn btn-outline btn-sm" style="margin-top:.5rem" onclick="goStep(3)">回到第三步</button></div>`;
+    return;
+  }
+
+  const taCount=S.selectedTAs.length;
+  const taList=S.selectedTAs.map(i=>`TA${i+1} ${S.taResult.tas[i].name}`).join('、');
+  const multipleHint=taCount>=2?'（servesMultiple=true 代表此專業別對 2 條以上 TA 有引薦價值，應排前面）':'（本次只選 1 條 TA，所有 servesMultiple 皆為 false）';
+
+  const prompt=`你是BNI人脈引薦策略顧問。
+
+${LINKEDIN_104_GUIDE}
+
+夥伴：${S.name}（${S.industry}）
+所選 TA（${taCount} 條）：${taList}
+
+使用者已挑選確認的團隊缺口（${needList.length} 項）：
+${needList.map(n=>`[${n.team}][${n.ta}] ${n.name}：${n.ref}`).join('\n')}
+
+請挑出最優先應該招募的 8-10 個專業別，去除重複，按優先順序排列。輸出 JSON：
+{
+  "recruits":[{"name":"專業別（必須是 LinkedIn/104 標準職類）","priority":"最高/高/中","reason":"25字內","howToFind":"15字內","servesMultiple":true/false}],
+  "topAction":"最優先行動 20字內"
+}
+
+規則：
+- 每個 recruits[].name 都必須符合上述 LinkedIn/104 命名嚴格規則
+- ${multipleHint}
+- howToFind 具體可執行（例：「LinkedIn 篩產業搜尋」「104 投履歷」「業界推薦」）
+- 全部繁體中文`;
+
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1500,messages:[{role:'user',content:prompt}]})});
+    clearInterval(t);
+    const data=await res.json();
+    const parsed=safeJSON(data.content.map(i=>i.text||'').join(''));
+    S.recruitResult=parsed;
+    if(parsed.recruits&&parsed.recruits.length>0){
+      await saveRecruitsToLibrary(S.name,S.industry,parsed.recruits);
+      S.chainResultV1=null;S.chainResultV2=null;
+    }
+    renderStep4(parsed);
+  }catch(e){
+    clearInterval(t);
+    document.getElementById('p4Content').innerHTML=`<div class="err">分析時發生錯誤：${escapeHtml(e.message)}<br><button class="btn btn-outline btn-sm" style="margin-top:.5rem" onclick="initStep4()">重試</button></div>`;
+  }
+}
+
+function renderStep4(d){
+  const priColor=p=>p==='最高'?'var(--rust-l)':p==='高'?'var(--gold)':'var(--slate-l)';
+  const showMultiBadge=S.selectedTAs.length>1;
+  const items=(d.recruits||[]).map((r)=>`
+    <div class="mc ${r.servesMultiple?'recruit':''}">
+      <div class="mc-name" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+        <span style="font-size:10px;font-weight:500;color:${priColor(r.priority)};background:rgba(0,0,0,.05);padding:1px 7px;border-radius:20px;">${escapeHtml(r.priority)}</span>
+        ${escapeHtml(r.name)}
+        ${r.servesMultiple&&showMultiBadge?'<span class="mc-tag tag-recruit">多TA通用</span>':''}
+      </div>
+      <div class="mc-ref">${escapeHtml(r.reason)}</div>
+      <div style="font-size:10px;color:var(--gold);margin-top:3px;">去哪找：${escapeHtml(r.howToFind)}</div>
+    </div>`).join('');
+  const taSummary=S.selectedTAs.map(i=>S.taResult.tas[i].name).join('、');
+  document.getElementById('p4Content').innerHTML=`
+    <div class="masthead">
+      <div class="mh-sub">${escapeHtml(S.name)}　${escapeHtml(S.industry)}　·　共 ${S.selectedTAs.length} 條 TA：${escapeHtml(taSummary)}</div>
+      <div class="mh-name">招募優先清單</div>
+    </div>
+    <div style="background:var(--sage-pale);border:1px solid rgba(46,74,56,.3);border-radius:var(--r);padding:.7rem 1.1rem;margin-bottom:1rem;font-size:11px;color:var(--sage);line-height:1.7;">
+      ☁ 此招募清單已自動連動回分會知識庫，存入 <strong>${escapeHtml(S.name)}</strong> 名下。<br>所有專業別皆為 LinkedIn / 104 標準職類，可直接搜尋人選。
+    </div>
+    <div style="background:var(--gold-pale);border:1px solid rgba(139,110,53,.3);border-radius:var(--r);padding:.9rem 1.2rem;margin-bottom:1.1rem;font-size:13px;line-height:1.7;">
+      <span style="font-size:10px;letter-spacing:.1em;color:var(--gold);font-weight:400;display:block;margin-bottom:.3rem;">最優先行動</span>
+      ${escapeHtml(d.topAction)}
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:7px;margin-bottom:1.25rem;">
+      ${items}
+    </div>
+    ${showMultiBadge?`<div style="background:var(--cream);border:1px solid var(--border);border-radius:var(--r);padding:.8rem 1.1rem;font-size:11px;color:var(--sub);line-height:1.7;">標記「多TA通用」的專業別，對你所選的多條 TA 主線都有引薦價值。</div>`:''}
+    <div class="btn-row">
+      <button class="btn btn-outline" onclick="goStep(1)">重新分析</button>
+      <button class="btn btn-outline" onclick="downloadRecruits()">下載 .txt</button>
+      <button class="btn btn-outline" onclick="window.print()">列印 / 儲存</button>
+      <button class="btn btn-dark" onclick="initStep5()">下一步：產業服務鏈 →</button>
+    </div>`;
+}
+
+function downloadRecruits(){
+  const d=S.recruitResult;
+  if(!d){alert('尚無招募清單可下載');return;}
+  const date=new Date().toISOString().slice(0,10);
+  const taList=S.selectedTAs.map(i=>`TA${i+1} ${S.taResult.tas[i].name}`).join('、');
+  let content=`═══════════════════════════════════════════\n  招募優先清單\n═══════════════════════════════════════════\n\n夥伴：${S.name}　${S.industry}\n所選 TA（${S.selectedTAs.length} 條）：${taList}\n產出日期：${date}\n\n最優先行動：${d.topAction||''}\n\n───────────────────────────────────────────\n建議招募的專業別（依 LinkedIn / 104 標準職類）\n───────────────────────────────────────────\n\n`;
+  (d.recruits||[]).forEach((r,i)=>{
+    const multi=r.servesMultiple?' [多TA通用]':'';
+    content+=`${i+1}. [${r.priority||''}] ${r.name||''}${multi}\n   原因：${r.reason||''}\n   去哪找：${r.howToFind||''}\n\n`;
+  });
+  downloadText(content,`${S.name||'team'}_招募清單_${date}.txt`);
+}
+
+// ═══════════ STEP 5 ═══════════
+function initStep5(){
+  unlock(5);goStep(5);
+  if(!S.chainViewMode)S.chainViewMode='v1';
+  switchChainView(S.chainViewMode);
+}
+
+async function switchChainView(mode){
+  S.chainViewMode=mode;
+  document.getElementById('step5TabV1').classList.toggle('on',mode==='v1');
+  document.getElementById('step5TabV2').classList.toggle('on',mode==='v2');
+  document.getElementById('step5TabDesc').textContent=STEP5_DESC[mode];
+  if(mode==='v1'){
+    if(S.chainResultV1)renderChains(S.chainResultV1,'v1');
+    else await runChains('v1');
+  }else{
+    if(S.chainResultV2)renderChains(S.chainResultV2,'v2');
+    else await runChains('v2');
+  }
+}
+
+function buildMemberBlocks(lib){
+  return lib.map((m,i)=>{
+    const u=(m.unique||'').replace(/\s+/g,' ').slice(0,100);
+    const cl=(m.clients||'').replace(/\n/g,'；').slice(0,140);
+    let recruitsTxt='';
+    if(Array.isArray(m.recruits)&&m.recruits.length>0){
+      recruitsTxt='\n  招募優先清單：\n'+m.recruits.slice(0,8).map(r=>`    · ${r.name}（${r.priority||''}）：${(r.reason||'').slice(0,40)}`).join('\n');
+    }
+    return `[${i+1}] ${m.name}（${m.industry||'未填'}）\n  業務特色：${u||'未填'}\n  主要客戶：${cl||'未填'}${recruitsTxt}`;
+  }).join('\n\n');
+}
+
+async function runChains(mode){
+  document.getElementById('p5Content').innerHTML=loadHTML(mode==='v1'?'AI 正在自由規劃產業服務鏈...':'AI 正在依大千六大鏈分配...',STEP5_MSGS);
+  const t=startMsgCycle(STEP5_MSGS);
+
+  const lib=await loadChapterLibrary();
+  if(lib.length<3){
+    clearInterval(t);
+    document.getElementById('p5Content').innerHTML=`<div class="err">分會知識庫至少需要 3 位成員資料才能分析產業服務鏈，目前只有 ${lib.length} 位。<br>請邀請更多夥伴從第一步上傳 5-table。</div>
+    <div class="btn-row"><button class="btn btn-outline" onclick="openLib()">查看目前知識庫</button></div>`;
+    return;
+  }
+
+  const memberBlocks=buildMemberBlocks(lib);
+
+  let prompt;
+  if(mode==='v1'){
+    prompt=`你是 BNI 分會策略顧問。
+
+${LINKEDIN_104_GUIDE}
+
+分會共 ${lib.length} 位成員：
+
+${memberBlocks}
+
+請設計【6-10 條】產業服務鏈，不考慮分會原本的分類方式，純粹根據成員與招募清單的內容自由規劃。每條鏈中的專業別依角色分為三層：
+- 關鍵類別 key：這條鏈的核心服務提供者
+- 支援類別 support：強化或輔助關鍵類別運作的專業
+- 附加類別 additional：錦上添花、非必要但能提升價值
+
+每位成員必須至少分配到一條鏈中，招募清單上的專業別也要納入（標 isRecruit=true）。
+
+只輸出 JSON：
+{
+  "overview":"整體布局策略 50字內",
+  "chains":[
+    {
+      "name":"鏈條名稱 10字內",
+      "ta":"目標客群 15字內",
+      "tiers":{
+        "key":[{"specialty":"專業別（必須是 LinkedIn/104 標準職類）","memberName":"姓名或空字串","isRecruit":true/false,"fromMember":"isRecruit=true 時來自誰的清單","reason":"15字內"}],
+        "support":[...],
+        "additional":[...]
+      },
+      "growthPotential":"最缺人或最有潛力的環節 20字內"
+    }
+  ]
+}
+
+規則：
+1. 設計 6-10 條鏈
+2. 每位成員至少分到一條鏈
+3. 招募清單上的專業別也要納入，標 isRecruit=true
+4. memberName 必須是上方資料中真實出現的姓名
+5. 每個 specialty 都必須符合上述 LinkedIn/104 命名嚴格規則
+6. 全部繁體中文`;
+  }else{
+    prompt=`你是 BNI 分會策略顧問。大千分會原本將產業服務鏈分為以下六大類別：
+
+${DACHIEN_CHAINS.join('\n')}
+
+${LINKEDIN_104_GUIDE}
+
+分會共 ${lib.length} 位成員：
+
+${memberBlocks}
+
+請將每位成員 + 每項招募清單上的專業別，分配到上述六大類別中。每個類別內的專業別依角色分為三層：
+- 關鍵類別 key：這個類別的核心服務提供者
+- 支援類別 support：強化或輔助關鍵類別運作的專業
+- 附加類別 additional：錦上添花、非必要但能提升價值
+
+只有當某個專業別實在無法歸入現有六大類別時，才建立新的類別並標 isExisting=false，附上建立理由。
+
+只輸出 JSON：
+{
+  "overview":"整體分配觀察 50字內",
+  "chains":[
+    {
+      "name":"類別名稱（前六條必須完全沿用上述六大類別名）",
+      "isExisting":true/false,
+      "newCategoryReason":"isExisting=false 時填寫，否則空字串",
+      "ta":"這個類別服務的目標客群 15字內",
+      "tiers":{
+        "key":[{"specialty":"專業別（必須是 LinkedIn/104 標準職類）","memberName":"姓名或空字串","isRecruit":true/false,"fromMember":"isRecruit=true 時來自誰的清單","reason":"15字內"}],
+        "support":[...],
+        "additional":[...]
+      },
+      "growthPotential":"最缺人的環節 20字內"
+    }
+  ]
+}
+
+規則：
+1. 必須包含全部六大現有類別（即使某類別暫時為空也要列出，標 isExisting=true）
+2. 只有專業別實在不適合現有類別時才新增（標 isExisting=false）
+3. 每位成員都要被分配到至少一個類別
+4. 招募清單上的專業別也要納入，標 isRecruit=true
+5. memberName 必須是上方資料中真實出現的姓名
+6. 每個 specialty 都必須符合上述 LinkedIn/104 命名嚴格規則
+7. 全部繁體中文`;
+  }
+
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:4000,messages:[{role:'user',content:prompt}]})});
+    clearInterval(t);
+    const data=await res.json();
+    const parsed=safeJSON(data.content.map(i=>i.text||'').join(''));
+    parsed._totalMembers=lib.length;
+    parsed._membersWithRecruits=lib.filter(m=>Array.isArray(m.recruits)&&m.recruits.length>0).length;
+    parsed._mode=mode;
+    if(mode==='v1')S.chainResultV1=parsed;
+    else S.chainResultV2=parsed;
+    renderChains(parsed,mode);
+  }catch(e){
+    clearInterval(t);
+    document.getElementById('p5Content').innerHTML=`<div class="err">分析時發生錯誤：${escapeHtml(e.message)}<br><button class="btn btn-outline btn-sm" style="margin-top:.5rem" onclick="runChains('${mode}')">重試</button></div>`;
+  }
+}
+
+function regenerateChains(mode){
+  if(mode==='v1')S.chainResultV1=null;
+  else S.chainResultV2=null;
+  switchChainView(mode);
+}
+
+function renderTier(items,tierKey,label,desc){
+  const count=items.length;
+  let html=`<div class="chain-tier chain-tier-${tierKey}">
+    <div class="chain-tier-h">
+      <span>${label}<span class="desc">${desc}</span></span>
+      <span class="cnt">${count} 項</span>
+    </div>`;
+  if(count===0){
+    html+=`<div class="chain-tier-empty">（暫無）</div>`;
+  }else{
+    const listHTML=items.map(it=>{
+      const isRecruit=it.isRecruit===true;
+      let memberLine;
+      if(isRecruit){
+        const fromTxt=it.fromMember?`（${escapeHtml(it.fromMember)} 建議）`:'';
+        memberLine=`<span class="from">需招募 ${fromTxt}</span>`;
+      }else if(it.memberName){
+        memberLine=`<span class="member">${escapeHtml(it.memberName)}</span>`;
+      }else{
+        memberLine=`<span style="color:var(--sub);">未指派</span>`;
+      }
+      const reasonTxt=it.reason?` · ${escapeHtml(it.reason)}`:'';
+      const recruitTag=isRecruit?'<span class="recruit-tag">招募</span>':'';
+      return `<div class="chain-tier-item">
+        <div class="chain-tier-spec">${recruitTag}${escapeHtml(it.specialty||'')}</div>
+        <div class="chain-tier-meta">${memberLine}${reasonTxt}</div>
+      </div>`;
+    }).join('');
+    html+=`<div class="chain-tier-list">${listHTML}</div>`;
+  }
+  html+=`</div>`;
+  return html;
+}
+
+function renderChains(d,mode){
+  const totalMembers=d._totalMembers||0;
+  const withRecruits=d._membersWithRecruits||0;
+  const modeLabel=mode==='v1'?'AI 全新規劃':'沿用大千六大鏈';
+  let chainsHTML='';
+  (d.chains||[]).forEach((c,i)=>{
+    const tiers=c.tiers||{key:[],support:[],additional:[]};
+    const keyArr=tiers.key||[];
+    const supArr=tiers.support||[];
+    const addArr=tiers.additional||[];
+    const total=keyArr.length+supArr.length+addArr.length;
+    const isNew=mode==='v2'&&c.isExisting===false;
+    const isExisting=mode==='v2'&&c.isExisting!==false;
+    let tagHtml='';
+    if(mode==='v2'){
+      if(isNew)tagHtml=`<span class="cat-tag new">新類別</span>`;
+      else if(isExisting)tagHtml=`<span class="cat-tag existing">現有</span>`;
+    }
+    const newCatReason=isNew&&c.newCategoryReason?`<div class="new-cat-reason">建立原因：${escapeHtml(c.newCategoryReason)}</div>`:'';
+    chainsHTML+=`<div class="chain-card ${isNew?'new-cat':''}">
+      <div class="chain-head">
+        <span class="chain-num">${i+1}</span>
+        <span class="chain-name">${escapeHtml(c.name||'')}</span>
+        ${tagHtml}
+        ${c.ta?`<span class="chain-ta">TA：${escapeHtml(c.ta)}</span>`:''}
+        <span class="cat-stat" style="margin-left:auto;">共 ${total} 項</span>
+      </div>
+      ${newCatReason}
+      ${renderTier(keyArr,'key','關鍵類別','核心服務提供者')}
+      ${renderTier(supArr,'support','支援類別','輔助關鍵類別運作')}
+      ${renderTier(addArr,'additional','附加類別','錦上添花的價值')}
+      ${c.growthPotential?`<div class="chain-meta"><strong>潛力環節：</strong>${escapeHtml(c.growthPotential)}</div>`:''}
+    </div>`;
+  });
+  const overviewHTML=d.overview?`<div class="insight" style="margin-bottom:1.1rem;">${escapeHtml(d.overview)}</div>`:'';
+  document.getElementById('p5Content').innerHTML=`
+    <div class="masthead">
+      <div class="mh-sub">${modeLabel}　·　分會 ${totalMembers} 位成員　·　${withRecruits} 位已產出招募清單</div>
+      <div class="mh-name">產業服務鏈 (S · Strengths)</div>
+    </div>
+    ${overviewHTML}
+    <div style="display:flex;gap:.45rem;margin-bottom:1rem;font-size:11px;flex-wrap:wrap;align-items:center;">
+      <span style="color:var(--sub);letter-spacing:.04em;">三層分類：</span>
+      <span style="background:rgba(155,64,48,.1);color:var(--rust-l);padding:3px 11px;border-radius:20px;letter-spacing:.04em;">關鍵類別 · 核心</span>
+      <span style="background:rgba(139,110,53,.1);color:var(--gold);padding:3px 11px;border-radius:20px;letter-spacing:.04em;">支援類別 · 輔助</span>
+      <span style="background:rgba(61,82,128,.08);color:var(--slate-l);padding:3px 11px;border-radius:20px;letter-spacing:.04em;">附加類別 · 加值</span>
+    </div>
+    ${chainsHTML}
+    <div class="btn-row">
+      <button class="btn btn-outline" onclick="regenerateChains('${mode}')">重新生成此版本</button>
+      <button class="btn btn-outline" onclick="downloadChains('${mode}')">下載 .txt</button>
+      <button class="btn btn-outline" onclick="goStep(1)">回到首頁</button>
+    </div>`;
+}
+
+function downloadChains(mode){
+  const d=mode==='v1'?S.chainResultV1:S.chainResultV2;
+  if(!d)return;
+  const date=new Date().toISOString().slice(0,10);
+  const modeLabel=mode==='v1'?'AI 全新規劃':'沿用大千六大鏈';
+  let content=`═══════════════════════════════════════════\n  分會產業服務鏈分析（S · Strengths）\n  版本：${modeLabel}\n═══════════════════════════════════════════\n\n分析日期：${date}\n成員數：${d._totalMembers||'?'} 位（${d._membersWithRecruits||0} 位已產出招募清單）\n\n總體布局：${d.overview||''}\n`;
+  (d.chains||[]).forEach((c,i)=>{
+    const isNew=c.isExisting===false;
+    const tag=mode==='v2'?(isNew?'【新類別】':'【現有類別】'):'';
+    content+=`\n═══════════════════════════════════════════\n  [${i+1}] ${c.name||''} ${tag}\n`;
+    if(c.ta)content+=`  服務 TA：${c.ta}\n`;
+    if(isNew&&c.newCategoryReason)content+=`  建立原因：${c.newCategoryReason}\n`;
+    content+=`═══════════════════════════════════════════\n\n`;
+    const tiers=c.tiers||{};
+    [['key','關鍵類別'],['support','支援類別'],['additional','附加類別']].forEach(([k,label])=>{
+      const items=tiers[k]||[];
+      content+=`▍${label}（${items.length} 項）\n`;
+      if(items.length===0){content+=`  （暫無）\n`;}
+      else{
+        items.forEach(it=>{
+          const isRecruit=it.isRecruit===true;
+          const recruitMark=isRecruit?'[招募] ':'';
+          const member=isRecruit?`需招募${it.fromMember?`（${it.fromMember} 建議）`:''}`:(it.memberName||'未指派');
+          content+=`  · ${recruitMark}${it.specialty||''} — ${member}\n`;
+          if(it.reason)content+=`    原因：${it.reason}\n`;
+        });
+      }
+      content+=`\n`;
+    });
+    if(c.growthPotential)content+=`潛力環節：${c.growthPotential}\n`;
+  });
+  downloadText(content,`分會產業服務鏈_${modeLabel}_${date}.txt`);
+}
+</script>
+</body>
+</html>
